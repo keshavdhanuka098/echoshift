@@ -81,38 +81,74 @@ export function Engine() {
   );
 }
 
+const GPOS: Record<string, { x: number; y: number }> = { vpn: { x: 400, y: 62 }, acc: { x: 120, y: 196 }, db: { x: 400, y: 252 }, rot: { x: 680, y: 196 }, aud: { x: 680, y: 352 } };
+const CW = 176, CH = 60;
+
 export function GraphPreview() {
   const [hover, setHover] = useState<number | null>(null);
-  const pos = (id: string) => NODES.find((n) => n.id === id)!;
+  const [node, setNode] = useState<string | null>(null);
+  const edgeOn = (i: number) => hover === i || (node !== null && (EDGES[i].a === node || EDGES[i].b === node));
+  const active = hover !== null || node !== null;
+  const nodeOn = (id: string) => !active || (hover !== null ? EDGES[hover].a === id || EDGES[hover].b === id : id === node || EDGES.some((e) => (e.a === node && e.b === id) || (e.b === node && e.a === id)));
+  const conflicts = EDGES.filter((e) => e.status === 'conflict').length;
+  const shown = hover !== null ? EDGES[hover] : null;
   return (
     <section id="graph" className={wrap}>
       <SectionHeader index="03" eyebrow="Evidence graph" title="See the contradictions as a map.">
-        Hover or focus a link to read what was found. Dashed red links are conflicts; solid green links agree. Nodes are events from the demo case.
+        Hover or focus a link, or select an event, to see what it connects to. Red dashed links are conflicts; green links agree. Events come from the demo case.
       </SectionHeader>
       <Reveal>
-        <div className="brackets overflow-x-auto border border-white/[0.12] bg-surface p-4">
-          <svg viewBox="0 0 600 350" className="mx-auto min-w-[560px]" role="img" aria-label="Evidence graph of demo case INV-2026-1152">
-            {EDGES.map((e, i) => {
-              const a = pos(e.a), b = pos(e.b), bad = e.status === 'conflict';
-              return (
-                <g key={i} tabIndex={0} role="button" aria-label={`${bad ? 'Conflict' : 'Agreement'}: ${e.note}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} className="cursor-pointer">
-                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth="16" />
-                  <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={bad ? '#E05252' : '#42B883'} strokeWidth={hover === i ? 2.5 : 1.4}
-                    strokeDasharray={bad ? '5 4' : undefined} opacity={bad ? 1 : 0.6} />
-                </g>
-              );
-            })}
-            {NODES.map((n) => (
-              <g key={n.id}>
-                <rect x={n.x - 6} y={n.y - 6} width="12" height="12" fill="#141E29" stroke="#E6A23C" strokeWidth="1.5" />
-                <text x={n.x} y={n.y - 16} textAnchor="middle" fill="#E5EAF0" fontSize="11">{n.label}</text>
-                <text x={n.x} y={n.y + 22} textAnchor="middle" fill="#8794A3" fontSize="9" fontFamily="'JetBrains Mono', monospace">{n.ev} · {n.t}</text>
-              </g>
-            ))}
-          </svg>
-          <p className="min-h-6 border-t border-white/[0.09] pt-3 text-center font-mono text-xs text-slate-400" aria-live="polite">
-            {hover === null ? 'Hover or focus a connection to inspect it' : `${EDGES[hover].status === 'conflict' ? 'CONFLICT' : 'AGREES'}: ${EDGES[hover].note}`}
-          </p>
+        <div className="brackets border border-white/[0.12] bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.09] px-4 py-3 font-mono text-[11px] uppercase tracking-widest text-slate-400">
+            <span>INV-2026-1152 · {NODES.length} events · {EDGES.length} links</span>
+            <span className="flex items-center gap-4">
+              <span className="flex items-center gap-1.5"><span className="inline-block h-0 w-5 border-t-2 border-emerald-400/70" />Agrees ({EDGES.length - conflicts})</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block h-0 w-5 border-t-2 border-dashed border-rose-400" />Conflict ({conflicts})</span>
+            </span>
+          </div>
+          <div className="overflow-x-auto p-2 md:p-4">
+            <svg viewBox="0 0 800 410" className="mx-auto w-full min-w-[640px]" role="group" aria-label="Evidence graph of demo case INV-2026-1152" onClick={() => setNode(null)}>
+              <defs>
+                <pattern id="gp-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="rgba(255,255,255,0.035)" /></pattern>
+              </defs>
+              <rect width="800" height="410" fill="url(#gp-grid)" />
+              {EDGES.map((e, i) => {
+                const a = GPOS[e.a], b = GPOS[e.b], bad = e.status === 'conflict', on = edgeOn(i), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+                const dim = active && !on;
+                return (
+                  <motion.g key={i} tabIndex={0} role="button" aria-label={`${bad ? 'Conflict' : 'Agreement'}: ${e.note}`} className="cursor-pointer outline-none"
+                    initial={{ opacity: 0 }} whileInView={{ opacity: dim ? 0.18 : 1 }} animate={{ opacity: dim ? 0.18 : 1 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.12, duration: 0.5 }}
+                    onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} onClick={(ev) => ev.stopPropagation()}>
+                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth="22" />
+                    <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={bad ? '#E05252' : '#42B883'} strokeWidth={on ? 2.6 : 1.5} strokeDasharray={bad ? '6 5' : undefined} opacity={bad ? 0.95 : 0.7} />
+                    <circle cx={mx} cy={my} r={on ? 11 : 9} fill="#0B1118" stroke={bad ? '#E05252' : '#42B883'} strokeWidth="1.5" />
+                    <text x={mx} y={my + 4} textAnchor="middle" fontSize="11" fontWeight="700" fill={bad ? '#E05252' : '#42B883'}>{bad ? '≠' : '✓'}</text>
+                  </motion.g>
+                );
+              })}
+              {NODES.map((n) => <rect key={`bk-${n.id}`} x={GPOS[n.id].x - CW / 2} y={GPOS[n.id].y - CH / 2} width={CW} height={CH} rx="3" fill="#0B1118" />)}
+              {NODES.map((n, i) => {
+                const p = GPOS[n.id], sel = node === n.id, on = nodeOn(n.id);
+                const hot = EDGES.some((e) => e.status === 'conflict' && (e.a === n.id || e.b === n.id));
+                return (
+                  <motion.g key={n.id} tabIndex={0} role="button" aria-pressed={sel} aria-label={`${n.label}, ${n.sys}, ${n.t}`} className="cursor-pointer outline-none"
+                    initial={{ opacity: 0, y: 10 }} whileInView={{ y: 0 }} animate={{ opacity: on ? 1 : 0.3 }} viewport={{ once: true }} transition={{ delay: i * 0.1, duration: 0.45 }}
+                    onClick={(ev) => { ev.stopPropagation(); setNode(sel ? null : n.id); }} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setNode(sel ? null : n.id); } }}>
+                    <rect x={p.x - CW / 2} y={p.y - CH / 2} width={CW} height={CH} rx="3" fill="#121B26" stroke={sel ? '#E6A23C' : 'rgba(255,255,255,0.16)'} strokeWidth={sel ? 1.8 : 1} />
+                    <rect x={p.x - CW / 2} y={p.y - CH / 2} width="3" height={CH} fill={hot ? '#E05252' : '#E6A23C'} />
+                    <text x={p.x - CW / 2 + 14} y={p.y - 11} fill="#8794A3" fontSize="8.5" letterSpacing="1.4" fontFamily="'JetBrains Mono', monospace">{n.sys.toUpperCase()}</text>
+                    <text x={p.x - CW / 2 + 14} y={p.y + 6} fill="#E5EAF0" fontSize="12" fontWeight="500">{n.label}</text>
+                    <text x={p.x - CW / 2 + 14} y={p.y + 21} fill="#E6A23C" fontSize="9.5" fontFamily="'JetBrains Mono', monospace">{n.t}</text>
+                  </motion.g>
+                );
+              })}
+            </svg>
+          </div>
+          <div className="min-h-14 border-t border-white/[0.09] px-4 py-3 text-center font-mono text-xs text-slate-400" aria-live="polite">
+            {shown ? <span className={shown.status === 'conflict' ? 'text-rose-300' : 'text-emerald-300'}>{shown.status === 'conflict' ? 'CONFLICT: ' : 'AGREES: '}<span className="text-slate-300">{shown.note}</span></span>
+              : node ? <span>{NODES.find((n) => n.id === node)!.label}: connected to {EDGES.filter((e) => e.a === node || e.b === node).length} link(s). Select it again or click the background to clear.</span>
+              : 'Hover or focus a connection, or select an event, to inspect it'}
+          </div>
         </div>
       </Reveal>
     </section>
