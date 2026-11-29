@@ -30,7 +30,6 @@ function List() {
       .filter((i) => (sev === 'all' || i.severity === sev) && (status === 'all' || i.status === status) && (owner === 'all' || i.owner === owner) && (tag === 'all' || i.tags.includes(tag))
         && (within === 'any' || Date.now() - i.updatedAt <= (within === '1d' ? 86_400_000 : 604_800_000)) && (!onlyConflicts || conflictsOf(i.id) > 0) && (!t || `${i.id} ${i.title} ${i.description} ${i.tags.join(' ')} ${i.owner}`.toLowerCase().includes(t)))
       .sort((a, b) => sort === 'severity' ? rank[b.severity] - rank[a.severity] : sort === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.investigations, s.evidence, s.assumptions, s.rerun, q, sev, status, sort, owner, tag, within, onlyConflicts]);
   const count = (x: Severity) => s.investigations.filter((i) => i.severity === x).length;
 

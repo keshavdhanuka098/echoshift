@@ -8,7 +8,6 @@ import { dismissToast, useWS } from '../../store/workspace';
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
-/* ---------- surfaces ---------- */
 export function Panel({ title, eyebrow, actions, children, className = '', pad = true }: { title?: ReactNode; eyebrow?: string; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
     <section className={cx('glass rounded', pad && 'p-5', className)}>
@@ -26,7 +25,6 @@ export function Panel({ title, eyebrow, actions, children, className = '', pad =
   );
 }
 
-/** Persistent case metadata line shown under every workspace page title (active investigation only). */
 function CaseStrip() {
   const s = useWS();
   const inv = s.investigations.find((i) => i.id === s.activeId);
@@ -59,7 +57,6 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
   );
 }
 
-/* ---------- buttons & fields ---------- */
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'subtle'; size?: 'sm' | 'md'; busy?: boolean };
 export function Btn({ variant = 'ghost', size = 'md', busy, className, children, disabled, type = 'button', ...p }: BtnProps) {
   const v = {
@@ -97,7 +94,6 @@ export function Chip({ active, onClick, children, count }: { active?: boolean; o
   );
 }
 
-/* ---------- badges ---------- */
 const TONES: Record<string, string> = {
   rose: 'border-rose-500/40 bg-rose-500/10 text-rose-300', orange: 'border-orange-400/40 bg-orange-400/10 text-orange-300',
   amber: 'border-amber-400/40 bg-amber-400/10 text-amber-300', emerald: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
@@ -113,7 +109,6 @@ const STATUS_TONE: Record<InvStatus, string> = { open: 'cyan', in_review: 'viole
 export const StatusBadge = ({ s }: { s: InvStatus }) => <Badge tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</Badge>;
 export const DemoTag = ({ className }: { className?: string }) => <Badge tone="amber" className={className}>Demo data</Badge>;
 
-/* ---------- states ---------- */
 export const Skeleton = ({ className = '' }: { className?: string }) => <div aria-hidden className={cx('ev-skeleton rounded bg-white/[0.05]', className)} />;
 export function PageSkeleton({ cards = 4 }: { cards?: number }) {
   return (
@@ -158,7 +153,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
   }
 }
 
-/* ---------- modal ---------- */
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -198,7 +192,6 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   );
 }
 
-/* ---------- toasts ---------- */
 export function Toaster() {
   const { toasts } = useWS();
   const icon = { ok: <CheckCircle2 size={16} className="text-emerald-400" />, error: <AlertTriangle size={16} className="text-rose-400" />, info: <Info size={16} className="text-cyan-echo" /> };
@@ -217,7 +210,6 @@ export function Toaster() {
   );
 }
 
-/* ---------- misc ---------- */
 export function Meter({ value, band, tone = 'cyan', label }: { value: number; band?: number; tone?: 'cyan' | 'violet' | 'rose' | 'amber' | 'emerald'; label?: string }) {
   const color = { cyan: '#E6A23C', violet: '#7C94AF', rose: '#E05252', amber: '#E6A23C', emerald: '#42B883' }[tone];
   const v = Math.max(0, Math.min(1, value)), b = band ?? 0;

@@ -41,7 +41,6 @@ export function ClusterPicker({ analysis, value, onChange }: { analysis: Analysi
 }
 export const pickCluster = (a: Analysis, id: string): Cluster | undefined => a.clusters.find((c) => c.id === id) ?? a.clusters[0];
 
-/** Glyph per timeline type. Shape differs, so the distinction does not rely on colour alone. */
 export function TLGlyph({ type, size = 16 }: { type: TLType; size?: number }) {
   if (type === 'observed') return <Circle size={size} className="fill-cyan-echo text-cyan-echo" aria-label="Observed" />;
   if (type === 'inferred') return <Diamond size={size} className="fill-violet-echo/60 text-violet-echo" aria-label="Inferred" />;

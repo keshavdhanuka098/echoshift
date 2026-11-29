@@ -1,7 +1,6 @@
 import { motion, useMotionValueEvent, useTransform, type MotionValue } from 'framer-motion';
 import { useState, type ReactNode } from 'react';
 
-/* Original illustrations, drawn in SVG. Every animated value is derived from `t`: the chapter's own 0..1 scroll progress. */
 type T = MotionValue<number>;
 const AMBER = '#E6A23C', STEEL = '#7C94AF', ROSE = '#E05252', GREEN = '#42B883', SLATE = '#B4BECA', PANEL = '#101720', LINE = 'rgba(255,255,255,0.14)';
 const ramp = (t: T, a: number, b: number) => useTransform(t, [a, b], [0, 1], { clamp: true });
@@ -24,7 +23,6 @@ const Svg = ({ children, label }: { children: ReactNode; label: string }) => (
   <svg viewBox="0 0 560 380" role="img" aria-label={label} className="h-auto w-full max-h-[46vh] md:max-h-[62vh]">{children}</svg>
 );
 
-/* 1. four systems, four versions of the truth ------------------------------------------------------------------------- */
 const CARDS = [
   { name: 'AUTHENTICATION', host: 'auth-01', ts: '02:14:06.940', msg: 'LOGIN REJECTED', c: ROSE, x: 10, y: 20, dx: -70, dy: -30 },
   { name: 'APPLICATION', host: 'app-srv-02', ts: '02:14:07.212', msg: 'LOGIN SUCCESSFUL', c: GREEN, x: 290, y: 20, dx: 70, dy: -30 },
@@ -61,7 +59,6 @@ export function SceneDisagree({ t }: { t: T }) {
   );
 }
 
-/* 2. one timeline, honest about uncertainty --------------------------------------------------------------------------- */
 const LANES = [
   { n: 'auth-01', c: ROSE, ev: [{ f: 0.47, s: -0.16 }] }, { n: 'app-srv-02', c: GREEN, ev: [{ f: 0.5, s: 0.2 }] },
   { n: 'nm-edge-1', c: STEEL, ev: [{ f: 0.3, s: 0.14 }, { f: 0.7, s: -0.1 }] }, { n: 'db-fin-01', c: AMBER, ev: [{ f: 0.82, s: -0.28 }] },
@@ -98,7 +95,6 @@ export function SceneTimeline({ t }: { t: T }) {
   );
 }
 
-/* 3. contamination --------------------------------------------------------------------------------------------------- */
 const EVN = [{ n: 'auth-01.log', y: 40 }, { n: 'app-srv-02.jsonl', y: 120 }, { n: 'netmon.csv', y: 200 }, { n: 'db-fin-01.log', y: 280 }];
 const CN: { n: string; y: number; from: number[]; after: 'unknown' | 'kept' | 'same' }[] = [
   { n: 'Login was valid', y: 20, from: [0, 1, 2], after: 'unknown' }, { n: 'Session attribution', y: 92, from: [1, 3], after: 'unknown' },
@@ -140,7 +136,6 @@ export function SceneContamination({ t }: { t: T }) {
   );
 }
 
-/* 4. blind spots ----------------------------------------------------------------------------------------------------- */
 const QS = ['Auth', 'App', 'Data', 'Audit', 'Path', 'Content', 'Host', 'DNS', 'Badge', 'VPN'], HAVE = new Set([0, 1, 2, 4]);
 function Count({ t, to }: { t: T; to: number }) {
   const [n, setN] = useState(0);
@@ -169,7 +164,6 @@ export function SceneBlind({ t }: { t: T }) {
   );
 }
 
-/* 5. truth matrix ---------------------------------------------------------------------------------------------------- */
 const MX = [{ n: 'OBSERVED', d: 'Directly supported', v: 8, c: SLATE, x: 10, y: 10 }, { n: 'CORROBORATED', d: 'Independent evidence agrees', v: 0, c: GREEN, x: 290, y: 10 }, { n: 'CONTRADICTED', d: 'Conflicting evidence', v: 2, c: ROSE, x: 10, y: 200 }, { n: 'UNKNOWN', d: 'Cannot be established', v: 7, c: AMBER, x: 290, y: 200 }];
 function Cell({ t, i }: { t: T; i: number }) {
   const m = MX[i], k = ramp(t, 0.08 + i * 0.12, 0.3 + i * 0.12), y = useTransform(k, [0, 1], [18, 0]);

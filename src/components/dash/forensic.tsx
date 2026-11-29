@@ -8,7 +8,6 @@ import { go } from '../../hooks/useWorkspaceRoute';
 import { Badge, Modal, cx } from './kit';
 import { useState } from 'react';
 
-/** Marks a number as a simulated heuristic score. Always shown beside scores so it is never mistaken for a probability. */
 export function SimBadge({ className }: { className?: string }) {
   return <span title={SCORE_DISCLOSURE.short}><Badge tone="violet" className={className}><FlaskConical size={10} />{SCORE_DISCLOSURE.badge}</Badge></span>;
 }
@@ -48,7 +47,6 @@ export function CiteChip({ c }: { c: Cite }) {
 }
 export const CiteList = ({ cites }: { cites: Cite[] }) => (cites.length ? <span className="mt-1 flex flex-wrap gap-1">{cites.map((c, i) => <CiteChip key={i} c={c} />)}</span> : null);
 
-/** Unique visual fingerprint for a SHA-256 value. */
 export function DnaGlyph({ hash, size = 72, label }: { hash: string; size?: number; label?: string }) {
   const g = useMemo(() => dnaGlyph(hash), [hash]);
   const id = `dna-${hash.slice(0, 8)}-${size}`;

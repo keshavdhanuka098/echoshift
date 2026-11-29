@@ -17,7 +17,6 @@ const NAV_KEYWORDS: Record<string, string> = {
 };
 export interface NavItem { view: View; label: string; icon: ReactNode }
 
-/** Ctrl/⌘+K command palette: navigation, actions, case switching and search across investigations, evidence and events. */
 export function CommandPalette({ nav }: { nav: NavItem[] }) {
   const s = useWS();
   const [open, setOpen] = useState(false);

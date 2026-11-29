@@ -27,7 +27,6 @@ export default function EvidenceExplorer({ route }: { route: WRoute }) {
   const [drag, setDrag] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // deep links from search / other views
   useEffect(() => {
     if (route.p1 && ev.some((e) => e.id === route.p1)) { setSel(route.p1); setTab('events'); }
     if (route.p2) setEventId(route.p2);
@@ -40,7 +39,7 @@ export default function EvidenceExplorer({ route }: { route: WRoute }) {
     const real: File[] = [];
     for (const f of files) {
       if (/\.sha256(sum)?$/i.test(f.name)) {
-        try { const m = (await f.text()).match(/\b[a-f0-9]{64}\b/i); if (m) sidecars.set(f.name.replace(/\.sha256(sum)?$/i, ''), m[0].toLowerCase()); } catch { /* ignore */ }
+        try { const m = (await f.text()).match(/\b[a-f0-9]{64}\b/i); if (m) sidecars.set(f.name.replace(/\.sha256(sum)?$/i, ''), m[0].toLowerCase()); } catch { }
       } else real.push(f);
     }
     const rows: Staged[] = real.map((f, i) => ({ key: `${Date.now()}-${i}-${f.name}`, name: f.name, state: 'parsing', refInput: sidecars.get(f.name) ?? '' }));
@@ -164,7 +163,6 @@ export default function EvidenceExplorer({ route }: { route: WRoute }) {
   );
 }
 
-/* -------------------- events -------------------- */
 function Events({ files, eventId, setEventId, analysisClusters, tz }: { files: EvidenceItem[]; eventId?: string; setEventId: (id?: string) => void; analysisClusters: ReturnType<typeof useCase>['analysis']['clusters']; tz: 'utc' | 'local' }) {
   const [q, setQ] = useState(''), [claim, setClaim] = useState<ClaimKind | 'any' | 'none'>('any'), [flag, setFlag] = useState(false), [desc, setDesc] = useState(false), [limit, setLimit] = useState(100);
   const [host, setHost] = useState('any'), [actor, setActor] = useState('any'), [from, setFrom] = useState(''), [to, setTo] = useState('');
@@ -262,7 +260,6 @@ function EventDetail({ sel, clusters, onClose }: { sel?: { e: LogEvent; f: Evide
   );
 }
 
-/* -------------------- details & integrity -------------------- */
 function Details({ ev }: { ev: EvidenceItem }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');

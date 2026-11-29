@@ -14,7 +14,7 @@ export default function App() {
   const route = useRoute();
   const reduceMotion = useReduceMotion();
   const [seen, setSeen] = useState(false);
-  // The scroll story plays after every page load (and at #/story). It ends in the workspace.
+
   const showStory = route === 'story' || !seen;
   if (warnings.length) console.warn('[ECHOSHIFT] startup warnings:', warnings);
   return (

@@ -2,7 +2,6 @@ import { useId, useState } from 'react';
 
 export const PALETTE = ['#E6A23C', '#7C94AF', '#E05252', '#42B883', '#526B85', '#A9BACB'];
 
-/** Area/line chart with hover read-out. Values plotted left → right; labels optional. */
 export function AreaChart({ data, labels, height = 160, color = '#E6A23C', unit = '', ariaLabel }: { data: number[]; labels?: string[]; height?: number; color?: string; unit?: string; ariaLabel: string }) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
@@ -78,7 +77,6 @@ export function Ring({ value, label, size = 150, color = '#E6A23C' }: { value: n
   );
 }
 
-/** Square matrix, value in [-1, 1] (agree → cyan, conflict → rose, none → blank). Each cell carries a text value, so colour is not the only signal. */
 export function Heatmap({ rows, cols, cells, ariaLabel }: { rows: string[]; cols: string[]; cells: (number | null)[][]; ariaLabel: string }) {
   const color = (v: number | null) => v === null ? 'transparent' : v >= 0 ? `rgba(0,217,255,${0.12 + 0.5 * v})` : `rgba(244,63,94,${0.15 + 0.5 * -v})`;
   return (

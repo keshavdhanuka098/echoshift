@@ -70,7 +70,6 @@ export function buildGraph(evidence: EvidenceItem[], analysis: Analysis): EvGrap
     }
   }
 
-  // layout: one column per kind, centred vertically
   const cols = new Map<number, GNode[]>();
   [...nodes.values()].sort((a, b) => (a.kind === b.kind ? a.label.localeCompare(b.label) : a.kind.localeCompare(b.kind)))
     .forEach((n) => { const c = COL[n.kind]; (cols.get(c) ?? cols.set(c, []).get(c)!).push(n); });
@@ -81,7 +80,6 @@ export function buildGraph(evidence: EvidenceItem[], analysis: Analysis): EvGrap
   return { nodes: nl, edges: el, path: suspiciousPath(nl, el), truncated };
 }
 
-/** Cheapest route from a user to a transaction, preferring suspicious links (Dijkstra, cost 1 vs 4). */
 function suspiciousPath(nodes: GNode[], edges: GEdge[]) {
   const starts = nodes.filter((n) => n.kind === 'user' && n.suspicious);
   const goals = new Set(nodes.filter((n) => n.kind === 'transaction' && n.suspicious).map((n) => n.id));

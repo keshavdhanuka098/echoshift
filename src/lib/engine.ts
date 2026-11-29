@@ -1,9 +1,8 @@
-/** Evidence engine: sample dataset + real SHA-256 helpers used by the landing page and the boot sequence. */
+
 export type Status = 'ok' | 'conflict';
 export interface EvNode { id: string; label: string; sys: string; ev: string; t: string; x: number; y: number }
 export interface EvEdge { a: string; b: string; status: Status; note: string }
 
-/** Landing-page preview of bundled demo case INV-2026-1152. Every node is an event present in the demo evidence files (see forensics/demo.ts). */
 export const NODES: EvNode[] = [
   { id: 'vpn', label: 'VPN session opened', sys: 'VPN Gateway', ev: 'EV-1152-VPN', t: '02:09:41Z', x: 300, y: 56 },
   { id: 'acc', label: 'Badge #2291 accepted', sys: 'Access Control', ev: 'EV-1152-ACC', t: '02:14:07Z', x: 84, y: 150 },
@@ -19,7 +18,7 @@ export const EDGES: EvEdge[] = [
   { a: 'vpn', b: 'rot', status: 'conflict', note: 'VPN log was rotated at 02:41:02Z, ahead of its 03:00 schedule' },
 ];
 export const agreement = (edges: EvEdge[] = EDGES) => ({ ok: edges.filter((e) => e.status === 'ok').length, total: edges.length });
-/** Kept for API compatibility: share of links that agree, as a rounded percentage. */
+
 export const consistency = (edges: EvEdge[] = EDGES) =>
   Math.round((edges.filter((e) => e.status === 'ok').length / edges.length) * 100);
 

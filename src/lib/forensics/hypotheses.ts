@@ -1,14 +1,4 @@
-/**
- * What-If Forensic Reconstruction engine.
- *
- * Takes one activity cluster from the consistency engine and tests four competing explanations against the evidence.
- * Every hypothesis lists the observations it EXPECTS to see. Each expectation is checked against real evidence and
- * labelled supporting, contradicting, or missing (cannot be checked with the evidence supplied).
- *
- * The score is a SIMULATED relative score: a softmax over weighted expectation outcomes with a uniform prior. The
- * weights are analyst-style heuristics, not fitted to labelled incidents, so the numbers are NOT statistically
- * calibrated probabilities. They rank explanations against each other; they do not measure the chance any one is true.
- */
+
 import type { Cluster } from './consistency';
 import type { Assumptions, EvidenceItem, SourceKind } from './types';
 
@@ -22,7 +12,7 @@ export type Role = 'supports' | 'contradicts' | 'mixed' | 'neutral';
 
 export interface ProbeResult {
   id: ProbeId; label: string; state: ProbeState;
-  /** true when "not observed" is a direct measurement (e.g. a hash comparison) rather than absence from a partial log set */
+
   measured: boolean;
   evidenceIds: string[]; eventIds: string[]; note: string; origin: 'evidence' | 'analyst'; collect?: string;
 }
@@ -36,9 +26,9 @@ export interface WIHypothesis {
   id: HId; title: string; summary: string; kind: 'benign' | 'malicious' | 'coverage';
   expectations: Expectation[];
   supporting: Expectation[]; contradicting: Expectation[]; missing: Expectation[];
-  /** Simulated relative score, 0..1, sums to 1 across the four hypotheses. Not a calibrated probability. */
+
   score: number;
-  /** Share of this hypothesis's expectation weight that could actually be checked with the evidence supplied. */
+
   coverage: number;
   alternatives: string[]; nextTests: string[]; inferred: InferredStep[];
   evidenceRoles: Record<string, Role>; eventRoles: Record<string, Role>;
@@ -46,7 +36,7 @@ export interface WIHypothesis {
 export interface WhatIf {
   clusterId: string; subject: string; premise: string;
   probes: ProbeResult[]; hypotheses: WIHypothesis[];
-  /** true when the cluster shows no discrepancy for the hypotheses to explain */
+
   nothingToExplain: boolean;
 }
 
@@ -61,7 +51,6 @@ const FLOOR_MIX = 0.2;
 const CORE_KINDS: SourceKind[] = ['authentication', 'database', 'audit', 'network'];
 const isPrivate = (ip?: string) => !!ip && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
 
-/* ---------------------------------------------------------------- probes */
 export function computeProbes(evidence: EvidenceItem[], c: Cluster, assumptions: Assumptions = {}): ProbeResult[] {
   const byKind = (k: SourceKind) => evidence.filter((e) => e.sourceKind === k);
   const recs = c.records;
@@ -76,7 +65,6 @@ export function computeProbes(evidence: EvidenceItem[], c: Cluster, assumptions:
   const add = (p: Omit<ProbeResult, 'evidenceIds' | 'eventIds' | 'origin' | 'measured'> & Partial<Pick<ProbeResult, 'evidenceIds' | 'eventIds' | 'origin' | 'measured'>>) =>
     out.push({ evidenceIds: [], eventIds: [], origin: 'evidence', measured: false, ...p });
 
-  // retryAccepted: a later accepted login for the same user in the authentication source
   if (!denials.length) add({ id: 'retryAccepted', label: 'Later accepted login in the authentication log', state: 'na', note: 'No rejected login in this cluster.' });
   else {
     const d = denials[0];
@@ -87,14 +75,12 @@ export function computeProbes(evidence: EvidenceItem[], c: Cluster, assumptions:
     else add({ id: 'retryAccepted', label: 'Later accepted login in the authentication log', state: 'unknown', collect: 'Authentication log covering at least 10 minutes after the rejection', note: 'The authentication log does not extend far enough past the rejection to rule a delayed record in or out.' });
   }
 
-  // tsLag: records for the same attempt offset by more than 1 s
   const ac = has('auth-conflict');
   if (!ac) add({ id: 'tsLag', label: 'Conflicting records offset by more than 1 s', state: 'na', note: 'No authentication conflict in this cluster.' });
   else add({ id: 'tsLag', label: 'Conflicting records offset by more than 1 s', measured: true, state: ac.deltaMs > 1000 ? 'observed' : 'not_observed',
     evidenceIds: [ac.a.evidenceId, ac.b.evidenceId], eventIds: [ac.a.eventId, ac.b.eventId],
     note: `The two records are ${ac.deltaMs} ms apart, ${ac.deltaMs > 1000 ? 'enough for lag or skew to matter' : 'too close for ordinary logging delay or clock skew to explain'}.` });
 
-  // dataAfterDeny
   if (!denials.length) add({ id: 'dataAfterDeny', label: 'Data activity after a rejected login', state: 'na', note: 'No rejected login in this cluster.' });
   else {
     const x = has('access-after-denial');
@@ -102,7 +88,6 @@ export function computeProbes(evidence: EvidenceItem[], c: Cluster, assumptions:
       evidenceIds: x ? [x.a.evidenceId, x.b.evidenceId] : [], eventIds: x ? [x.a.eventId, x.b.eventId] : [], note: x ? x.explanation : 'No data activity followed the rejection within 10 minutes.' });
   }
 
-  // serviceAccountPath: a different (service) identity authenticated from the host that touched the data
   if (!acts.length) add({ id: 'serviceAccountPath', label: 'Another identity authenticated from the host that touched the data', state: 'na', note: 'No data activity in this cluster.' });
   else {
     const hits: { evId: string; eventId: string; name: string; ip: string }[] = [];
@@ -117,7 +102,6 @@ export function computeProbes(evidence: EvidenceItem[], c: Cluster, assumptions:
       note: hits.length ? `${hits[0].name} authenticated from ${hits[0].ip} shortly before the data activity, so the data layer may have been reached through that identity rather than the user's.` : 'No other identity authenticated from the host that touched the data.' });
   }
 
-  // auditEntry
   if (!acts.length) add({ id: 'auditEntry', label: 'Audit-trail entry for the data activity', state: 'na', note: 'No data activity in this cluster.' });
   else {
     const gap = c.missing.filter((m) => m.real);
@@ -126,31 +110,26 @@ export function computeProbes(evidence: EvidenceItem[], c: Cluster, assumptions:
     else add({ id: 'auditEntry', label: 'Audit-trail entry for the data activity', state: 'observed', evidenceIds: auditEv.map((e) => e.id), note: 'An audit entry exists within 30 s of the data activity.' });
   }
 
-  // integrity and sequence checks cover every file in the case, since a tampered audit trail matters even if it has no cluster records
   const bad = evidence.filter((e) => e.integrity === 'mismatch'), unref = evidence.filter((e) => e.integrity === 'recorded');
   if (bad.length) add({ id: 'integrityMismatch', label: 'Evidence file fails its reference hash', measured: true, state: 'observed', evidenceIds: bad.map((e) => e.id), note: `${names(bad.map((e) => e.id))} does not match its reference hash.` });
   else if (unref.length) add({ id: 'integrityMismatch', label: 'Evidence file fails its reference hash', state: 'unknown', evidenceIds: unref.map((e) => e.id), collect: `Reference hashes for ${names(unref.map((e) => e.id))}`, note: `${unref.length} file(s) have no reference hash, so tampering before ingestion cannot be excluded.` });
   else add({ id: 'integrityMismatch', label: 'Evidence file fails its reference hash', measured: true, state: 'not_observed', evidenceIds: evidence.map((e) => e.id), note: 'Every file in the case matches its reference hash. This does not exclude alteration before the reference was taken.' });
 
-  // sequenceGap
   const seqEv = evidence.filter((e) => e.events.some((x) => x.seq !== undefined));
   const gapEv = evidence.filter((e) => e.anomalies.some((a) => a.startsWith('Sequence gap')));
   if (gapEv.length) add({ id: 'sequenceGap', label: 'Gap in a log sequence', measured: true, state: 'observed', evidenceIds: gapEv.map((e) => e.id), note: gapEv.flatMap((e) => e.anomalies.filter((a) => a.startsWith('Sequence gap'))).join('; ') });
   else if (seqEv.length) add({ id: 'sequenceGap', label: 'Gap in a log sequence', measured: true, state: 'not_observed', evidenceIds: seqEv.map((e) => e.id), note: 'Logs with sequence numbers are continuous.' });
   else add({ id: 'sequenceGap', label: 'Gap in a log sequence', state: 'na', note: 'None of the cluster sources carry sequence numbers.' });
 
-  // logRotation
   const rot = evidence.flatMap((e) => e.events.filter((x) => x.claim === 'log_integrity_event').map((x) => ({ e, x })));
   add({ id: 'logRotation', label: 'Log rotated or cleared outside schedule', state: rot.length ? 'observed' : 'not_observed', evidenceIds: [...new Set(rot.map((r) => r.e.id))], eventIds: rot.map((r) => r.x.id), note: rot.length ? rot[0].x.message : 'No rotation or clearing event in the supplied logs.' });
 
-  // netNoSession
   const nx = ['login-no-session', 'access-no-session', 'session-conflict'].map(has).filter(Boolean);
   if (nx.length || absents.length) add({ id: 'netNoSession', label: 'Network monitor saw no session', state: nx.length ? 'observed' : 'not_observed',
     evidenceIds: [...new Set(nx.flatMap((x) => [x!.a.evidenceId, x!.b.evidenceId]))], eventIds: nx.flatMap((x) => [x!.a.eventId, x!.b.eventId]), note: nx.length ? nx[0]!.explanation : 'The network monitor recorded no gap that covers the activity.' });
   else if (netEv.length) add({ id: 'netNoSession', label: 'Network monitor saw no session', state: 'not_observed', evidenceIds: netEv.map((e) => e.id), note: 'The network monitor shows no absence of session.' });
   else add({ id: 'netNoSession', label: 'Network monitor saw no session', state: 'unknown', collect: 'Network monitor or flow logs for the segment', note: 'No network source was supplied.' });
 
-  // analyst-supplied findings (what-if toggles)
   const A = assumptions;
   if (netEv.length || absents.length) add({ id: 'sensorDrops', label: 'Network sensor reported capture drops', origin: 'analyst', state: A.netSensorDrops ? 'observed' : 'unknown', collect: 'Network sensor capture-drop statistics for the window', note: A.netSensorDrops ? 'Analyst-supplied finding: the sensor dropped packets in the window.' : 'No sensor statistics supplied.' });
   else add({ id: 'sensorDrops', label: 'Network sensor reported capture drops', origin: 'analyst', state: 'na', note: 'No network source.' });
@@ -161,19 +140,16 @@ export function computeProbes(evidence: EvidenceItem[], c: Cluster, assumptions:
   if (acts.length) add({ id: 'svcKeyAnomalous', label: 'Service-account key used from an unexpected host', origin: 'analyst', state: A.svcKeyAnomalous ? 'observed' : 'unknown', collect: 'Service-account key usage history', note: A.svcKeyAnomalous ? 'Analyst-supplied finding: the key was used from an unexpected host.' : 'Key usage history not supplied.' });
   else add({ id: 'svcKeyAnomalous', label: 'Service-account key used from an unexpected host', origin: 'analyst', state: 'na', note: 'No data activity.' });
 
-  // coverageGap
   const kinds = new Set(evidence.map((e) => e.sourceKind));
   const lack = CORE_KINDS.filter((k) => !kinds.has(k));
   add({ id: 'coverageGap', label: 'Core source types missing from the evidence', measured: true, state: lack.length ? 'observed' : 'not_observed', evidenceIds: [], note: lack.length ? `No ${lack.join(', ')} log has been supplied.` : 'Authentication, database, audit and network sources are all present.' });
 
-  // externalRemote
   const rem = recs.filter((r) => r.claim === 'remote_session');
   if (!rem.length) add({ id: 'externalRemote', label: 'Remote session from an external address', state: 'na', note: 'No remote session in this cluster.' });
   else { const ext = rem.filter((r) => !isPrivate(r.ip)); add({ id: 'externalRemote', label: 'Remote session from an external address', state: ext.length ? 'observed' : 'not_observed', evidenceIds: [...new Set(ext.map((r) => r.evidenceId))], eventIds: ext.map((r) => r.eventId), note: ext.length ? `Remote session from ${ext[0].ip}, outside private ranges.` : 'Remote sessions came from internal addresses.' }); }
   return out;
 }
 
-/* ---------------------------------------------------------------- hypotheses */
 interface Spec { probe: ProbeId; expect: 'present' | 'absent'; weight: number; text: string }
 const META: Record<HId, { title: string; summary: string; kind: WIHypothesis['kind']; spec: Spec[]; alternatives: string[]; tests: string[] }> = {
   H1: {
@@ -266,7 +242,6 @@ export function reconstruct(evidence: EvidenceItem[], c: Cluster, assumptions: A
     : c.missing.find((m) => m.real)?.detail ?? 'No discrepancy was found among the compared sources.';
   const nothingToExplain = c.contradictions.length === 0 && !c.missing.some((m) => m.real);
 
-  // expectation tables first, so "also explained by" can look across hypotheses
   const tables = {} as Record<HId, Expectation[]>;
   for (const id of HYP_ORDER) {
     tables[id] = META[id].spec.flatMap((s) => {
@@ -315,5 +290,5 @@ export function reconstruct(evidence: EvidenceItem[], c: Cluster, assumptions: A
 
 export const roleOfRecord = (h: WIHypothesis, eventId: string, evidenceId: string): Role => h.eventRoles[eventId] ?? h.evidenceRoles[evidenceId] ?? 'neutral';
 export const leading = (w: WhatIf) => [...w.hypotheses].sort((a, b) => b.score - a.score)[0];
-/** True when no hypothesis leads by at least `margin` over the runner-up. */
+
 export const isUndecided = (w: WhatIf, margin = 0.12) => { const s = [...w.hypotheses].sort((a, b) => b.score - a.score); return s[0].score - s[1].score < margin; };

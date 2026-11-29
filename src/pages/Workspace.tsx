@@ -21,7 +21,6 @@ const VIEW: Record<View, React.LazyExoticComponent<ComponentType<{ route: WRoute
   settings: lazy(() => import('../views/Settings')),
 };
 
-/** ECHOSHIFT investigation dashboard (Part 2). Hash route: #/investigate/<view>/<param>. */
 export default function Workspace() {
   const route = useWorkspaceRoute();
   const s = useWS();

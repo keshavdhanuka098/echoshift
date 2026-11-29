@@ -61,7 +61,6 @@ export default function ConsistencyEngine({ route }: { route: WRoute }) {
       {header}
       <div className="mb-5"><ClusterPicker analysis={analysis} value={c.id} onChange={(v) => { setCid(v); setFocus(null); }} /></div>
 
-      {/* verdict */}
       <div role="status" className={cx('mb-6 flex gap-4 rounded-2xl border p-5', b.cls)}>
         <div className="shrink-0">{b.icon}</div>
         <div className="min-w-0">
@@ -73,7 +72,6 @@ export default function ConsistencyEngine({ route }: { route: WRoute }) {
         </div>
       </div>
 
-      {/* source records */}
       <Panel title="What each system claims" eyebrow="Individual source records" className="mb-6">
         <ul className={cx('grid gap-4', c.cards.length >= 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : c.cards.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2')}>
           {c.cards.map((r) => {

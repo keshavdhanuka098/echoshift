@@ -15,11 +15,6 @@ import { TruthMatrix } from './truth/TruthMatrix';
 const TABS = [['contamination', 'Evidence contamination'], ['timeline', 'Temporal reconstruction'], ['blindspots', 'Blind spots']] as const;
 type Tab = (typeof TABS)[number][0];
 
-/**
- * Forensic Truth Engine. One engine, one result: the Truth Matrix is the centre, and the three analyses (temporal
- * reconstruction, evidence contamination, blind spots) feed it and are driven from it.
- * Route: #/investigate/truth/<tab>/<conclusionId>
- */
 export default function TruthEngine({ route }: { route: WRoute }) {
   const { s, inv, ev } = useCase();
   const marks = (inv && s.trust[inv.id]) || {};

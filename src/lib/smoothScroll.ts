@@ -4,7 +4,6 @@ import { reducedMotion } from './motionPref';
 let lenis: Lenis | null = null;
 const reduced = () => reducedMotion();
 
-/** Inertial wheel scrolling on desktop. Touch devices keep native momentum scrolling, which is already smooth. */
 export function startSmoothScroll(): () => void {
   if (reduced()) return () => undefined;
   const l = new Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: true, wheelMultiplier: 0.95, touchMultiplier: 1.4 });

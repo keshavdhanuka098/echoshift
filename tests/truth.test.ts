@@ -13,7 +13,6 @@ const mark = (id: string, status: TrustStatus): TrustMap => ({ [id]: { status, a
 const find = (r: TruthReport, pred: (s: string) => boolean) => CATEGORIES.flatMap((k) => r.matrix[k]).find((x) => pred(x.conclusion.statement));
 const catOf = (r: TruthReport, id: string): Category | undefined => CATEGORIES.find((k) => r.matrix[k].some((x) => x.conclusion.id === id));
 
-/* ----- synthetic case: the same login/data/audit chain written by four independent systems ----- */
 const auth = (t: string, u = 'u1', ip = '10.0.0.1') => `${t} auth-01 authd[1]: user=${u} src=${ip} method=pw result="LOGIN ACCEPTED"`;
 const app = (t: string, u = 'u1', ip = '10.0.0.1', s = 'S1') => JSON.stringify({ ts: t, host: 'app-1', user: u, ip, session: s, message: 'LOGIN SUCCESSFUL' });
 const db = (t: string, s = 'S1') => `${t} db-1 principal=svc user=u1 session=${s} client_ip=10.0.0.9 action=SELECT record=#9 msg="RECORD MODIFIED"`;
@@ -141,8 +140,8 @@ describe('dependency propagation and contamination', () => {
   it('compromising the application log removes support and surfaces the other side, without touching independent facts', async () => {
     const ev = await demo('INV-2026-1147'), base = buildTruthReport(ev), r = buildTruthReport(ev, mark('EV-1147-APP', 'compromised'));
     expect(catOf(r, 'K-auth-EV-1147-AUTH#3')).toBe('UNKNOWN');
-    expect(catOf(r, 'K-authrej-EV-1147-AUTH#3')).toBe('CORROBORATED');           // auth server + network agree on the rejection
-    expect(catOf(base, 'K-authrej-EV-1147-AUTH#3')).toBeUndefined();            // hidden while the primary conclusion has support
+    expect(catOf(r, 'K-authrej-EV-1147-AUTH#3')).toBe('CORROBORATED');
+    expect(catOf(base, 'K-authrej-EV-1147-AUTH#3')).toBeUndefined();
     expect(r.propagation.summary.lostSupport).toBeGreaterThanOrEqual(1);
     const dbFact = find(r, (s) => s.includes('SENSITIVE RECORD ACCESSED') && s.includes('Database'))!;
     expect(dbFact.evaluation.category).toBe('OBSERVED'); expect(dbFact.impact.effect).toBe('unaffected');
@@ -151,7 +150,7 @@ describe('dependency propagation and contamination', () => {
   it('preserves a conclusion when independent evidence still holds it up', async () => {
     const r = buildTruthReport(await demo('INV-2026-1147'), mark('EV-1147-NET', 'compromised'));
     const login = find(r, (s) => s.includes('was valid'))!;
-    expect(login.evaluation.category).toBe('CONTRADICTED');                    // the auth server still disagrees
+    expect(login.evaluation.category).toBe('CONTRADICTED');
     expect(login.impact.effect).toBe('preserved');
     expect(login.impact.preservedBy).toContain('EV-1147-AUTH');
     expect(r.propagation.summary.preserved).toBeGreaterThanOrEqual(1);
@@ -165,7 +164,7 @@ describe('dependency propagation and contamination', () => {
     expect(find(lost, (s) => s.includes('Data modified'))!.evaluation.category).toBe('OBSERVED');
     expect(lost.propagation.summary.downgraded).toBeGreaterThanOrEqual(1);
     const unv = buildTruthReport(ev, mark('U', 'unverified')), row = find(unv, (s) => s.includes('Data modified'))!;
-    expect(row.evaluation.category).toBe('OBSERVED');                          // unverified files never corroborate
+    expect(row.evaluation.category).toBe('OBSERVED');
     expect(row.limitations.join(' ')).toMatch(/cannot corroborate/);
   });
 
@@ -176,10 +175,10 @@ describe('dependency propagation and contamination', () => {
       for (const k of CATEGORIES) for (const row of r.matrix[k]) for (const g of [...row.evaluation.holdS, ...row.evaluation.holdC]) expect(g.evidenceIds).not.toContain('D');
       expect(r.excluded).toEqual(['D']);
       const d = find(r, (s) => s.includes('Data modified'))!;
-      expect(d.evaluation.category).toBe('OBSERVED');                          // the independent audit entry still holds it up
+      expect(d.evaluation.category).toBe('OBSERVED');
       expect(d.evaluation.holdS.map((g) => g.evidenceIds[0])).toEqual(['U']);
       const both = buildTruthReport(ev, { ...mark('D', st), ...mark('U', st) });
-      expect(find(both, (s) => s.includes('Data modified'))!.evaluation.category).toBe('UNKNOWN');   // nothing usable is left
+      expect(find(both, (s) => s.includes('Data modified'))!.evaluation.category).toBe('UNKNOWN');
     }
   });
 
@@ -222,7 +221,7 @@ describe('dependency propagation and contamination', () => {
           const c = row.conclusion, e = row.evaluation;
           expect(seen.has(c.id)).toBe(false); seen.add(c.id);
           expect(e.category).toBe(k);
-          for (const g of [...c.support, ...c.challenges]) { g.evidenceIds.forEach((x) => expect(ev.some((y) => y.id === x)).toBe(true)); }   // no invented evidence
+          for (const g of [...c.support, ...c.challenges]) { g.evidenceIds.forEach((x) => expect(ev.some((y) => y.id === x)).toBe(true)); }
           for (const g of [...e.holdS, ...e.holdC]) g.evidenceIds.forEach((x) => expect(isUsable(r.trust[x].status)).toBe(true));
           if (k === 'CONTRADICTED') expect(e.holdC.length).toBeGreaterThan(0);
           if (k === 'CORROBORATED') { expect(e.holdS.length).toBeGreaterThan(0); expect(new Set(e.holdS.flatMap((g) => g.evidenceIds).filter((x) => r.trust[x].status === 'trusted').map(indep)).size).toBeGreaterThanOrEqual(2); }

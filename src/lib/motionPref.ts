@@ -1,10 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-/**
- * Motion preference. Deliberately NOT tied to the OS "prefers-reduced-motion" flag: Windows reports it whenever
- * "Show animations" is off (often by accident or via battery saver), which silently disabled the whole story.
- * Motion is on by default; people who want less can turn it off with the "Reduce motion" toggle (persisted).
- */
 const KEY = 'echoshift.reduceMotion';
 const listeners = new Set<() => void>();
 const read = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
@@ -15,7 +10,7 @@ apply();
 export const reducedMotion = () => current;
 export function setReducedMotion(v: boolean) {
   current = v;
-  try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { }
   apply();
   listeners.forEach((l) => l());
 }

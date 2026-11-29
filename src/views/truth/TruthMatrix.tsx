@@ -6,7 +6,6 @@ import { BasisTag, CAT_STYLE, CatBadge, KIND_LABEL } from './shared';
 
 const INITIAL = 5;
 
-/** The central results panel: four categories, one column each. Rows whose category moved because of a trust mark are flagged. */
 export function TruthMatrix({ report, selectedId, onSelect, openCat }: { report: TruthReport; selectedId: string | null; onSelect: (id: string) => void; openCat?: { cat: Category; n: number } | null }) {
   const [open, setOpen] = useState<Partial<Record<Category, boolean>>>({});
   useEffect(() => { if (openCat) { setOpen((o) => ({ ...o, [openCat.cat]: true })); document.getElementById(`matrix-${openCat.cat}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, [openCat]);

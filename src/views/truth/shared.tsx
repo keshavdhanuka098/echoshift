@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { Badge, cx } from '../../components/dash/kit';
 import { CATEGORY_HELP, TRUST_HELP, TRUST_LABEL, type Basis, type Category, type TrustStatus } from '../../lib/forensics/truth';
 
-/** Each category has its own glyph and border style so meaning never relies on colour alone. */
 export const CAT_STYLE: Record<Category, { icon: ReactNode; text: string; border: string; bar: string; tone: 'slate' | 'emerald' | 'rose' | 'amber'; hex: string }> = {
   OBSERVED: { icon: <Eye size={13} aria-hidden />, text: 'text-slate-200', border: 'border-slate-400/40', bar: 'bg-slate-400', tone: 'slate', hex: '#B4BECA' },
   CORROBORATED: { icon: <CheckCheck size={13} aria-hidden />, text: 'text-emerald-300', border: 'border-emerald-400/50', bar: 'bg-emerald-400', tone: 'emerald', hex: '#42B883' },

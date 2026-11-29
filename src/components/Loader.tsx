@@ -13,7 +13,6 @@ function Letter({ ch, k, progress }: { ch: string; k: number; progress: MotionVa
 
 const Corner = ({ cls }: { cls: string }) => <span aria-hidden className={`absolute h-6 w-6 border-steel/60 ${cls}`} />;
 
-/** Boot loader: the logo is drawn stroke by stroke as real startup tasks complete. Progress is driven by useBootstrap. */
 export function Loader({ progress, stage }: { progress: MotionValue<number>; stage: number }) {
   const [pct, setPct] = useState(0);
   useMotionValueEvent(progress, 'change', (v) => setPct(Math.min(100, Math.round(v * 100))));

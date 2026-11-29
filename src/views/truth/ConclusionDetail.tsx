@@ -6,7 +6,6 @@ import { categoryWithout, independenceKey, type Group, type MatrixRow, type Trut
 import { isUsable } from '../../lib/forensics/truth';
 import { BasisTag, CatBadge, KIND_LABEL, SectionLabel, TrustBadge } from './shared';
 
-/** Everything behind one conclusion: what supports it, what challenges it, what it depends on, and what limits it. */
 export function ConclusionDetail({ report, row, tz, onClose, onPickEvidence }: { report: TruthReport; row: MatrixRow | null; tz: 'utc' | 'local'; onClose: () => void; onPickEvidence: (id: string) => void }) {
   if (!row) return (
     <Panel eyebrow="Conclusion" title="Select a conclusion" className="xl:sticky xl:top-4">

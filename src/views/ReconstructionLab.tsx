@@ -91,7 +91,6 @@ const Legend = ({ inferred }: { inferred?: boolean }) => (
   </span>
 );
 
-/* ---------------- tabs ---------------- */
 function HypothesisTabs({ w, selected, onSelect, base, working }: { w: WhatIf; selected: HId; onSelect: (i: HId) => void; base: Record<string, number> | null; working?: string }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const onKey = (e: React.KeyboardEvent, i: number) => {
@@ -123,7 +122,6 @@ function HypothesisTabs({ w, selected, onSelect, base, working }: { w: WhatIf; s
   );
 }
 
-/* ---------------- detail ---------------- */
 function ExpList({ items, ev, empty }: { items: Expectation[]; ev: EvidenceItem[]; empty: string }) {
   void ev;
   if (!items.length) return <p className="text-xs text-slate-600">{empty}</p>;
@@ -186,7 +184,6 @@ function Findings({ A, onToggle, base, onReset }: { A: Partial<Record<Assumption
   );
 }
 
-/* ---------------- matrix ---------------- */
 function Matrix({ w, selected, onSelect }: { w: WhatIf; selected: HId; onSelect: (i: HId) => void }) {
   const rows = [...new Map(w.hypotheses.flatMap((h) => h.expectations).map((e) => [e.probe, e])).values()];
   const pr = new Map(w.probes.map((p) => [p.id, p]));
@@ -203,7 +200,6 @@ function Matrix({ w, selected, onSelect }: { w: WhatIf; selected: HId; onSelect:
   );
 }
 
-/* ---------------- graph ---------------- */
 function HypGraph({ w, h, ev, c }: { w: WhatIf; h: WIHypothesis; ev: EvidenceItem[]; c: Cluster }) {
   const nodes = ev.slice(0, 8);
   const ghosts = [...new Map(h.missing.filter((m) => m.collect).map((m) => [m.collect!, m])).values()].slice(0, 4);
@@ -233,7 +229,6 @@ function HypGraph({ w, h, ev, c }: { w: WhatIf; h: WIHypothesis; ev: EvidenceIte
   );
 }
 
-/* ---------------- timeline ---------------- */
 function HypTimeline({ h, c, ev, tz }: { h: WIHypothesis; c: Cluster; ev: EvidenceItem[]; tz: 'utc' | 'local' }) {
   const [pick, setPick] = useState<string | null>(null);
   const recs = c.records.filter((r) => r.claim !== 'log_integrity_event');
@@ -263,7 +258,6 @@ function HypTimeline({ h, c, ev, tz }: { h: WIHypothesis; c: Cluster; ev: Eviden
   );
 }
 
-/* ---------------- replay (kept from Part 2) ---------------- */
 function Replay({ c, ev, h, tz }: { c: Cluster; ev: EvidenceItem[]; h: WIHypothesis | null; tz: 'utc' | 'local' }) {
   const [t, setT] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);

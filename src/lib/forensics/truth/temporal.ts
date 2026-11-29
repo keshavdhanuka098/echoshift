@@ -1,17 +1,4 @@
-/**
- * Temporal truth reconstruction.
- *
- * Merges every event from every evidence file onto one UTC axis while keeping the ORIGINAL timestamp text beside the
- * normalised value. Every event carries an uncertainty interval:
- *
- *     half-width = timestamp resolution / 2  +  NOMINAL_CLOCK_TOLERANCE_MS
- *
- * The nominal tolerance is an ASSUMPTION (hosts are NTP-synchronised to about a second), not a measurement, and the UI says
- * so. Where cross-source causal pairs let us measure an offset, that measurement is reported separately.
- *
- * Ordering is only called "established" when two records are further apart than their combined uncertainty. Anything closer
- * is reported as "not established by timestamps" instead of pretending the recorded order is the real order.
- */
+
 import type { Analysis } from '../consistency';
 import type { EvidenceItem, LogEvent } from '../types';
 import { fmtDelta } from '../format';
@@ -41,17 +28,17 @@ export interface TIssue {
   id: string; kind: IssueKind; severity: IssueSeverity; title: string; detail: string;
   basis: 'observed' | 'inferred';
   eventIds: string[]; evidenceIds: string[]; start: number; end: number;
-  /** For gaps: events from OTHER evidence files that fall inside the gap window. */
+
   coveredEventIds?: string[];
   impliedOffsetMs?: number;
 }
 
 export interface TEvent {
   id: string; evidenceId: string; evidenceName: string; line: number;
-  /** The timestamp text exactly as it appears in the evidence file. */
+
   tsRaw: string;
   basis: TimeBasis; offsetLabel?: string;
-  /** Normalised instant, epoch ms UTC. */
+
   normalized: number; windowEnd?: number;
   resolutionMs: number; halfWidthMs: number; lo: number; hi: number;
   message: string; claim?: LogEvent['claim']; actor?: string; seq?: number; raw: string;
@@ -62,13 +49,13 @@ export interface OffsetEstimate { vsId: string; vsName: string; n: number; media
 export interface SourceClock {
   evidenceId: string; name: string; events: number; first: number; last: number;
   basis: Partial<Record<TimeBasis, number>>; toleranceMs: number;
-  /** Signed offsets measured against other sources: effect timestamp minus cause timestamp. */
+
   offsets: OffsetEstimate[];
 }
 export interface TemporalModel {
   events: TEvent[]; issues: TIssue[]; sources: SourceClock[];
   span: { start: number; end: number } | null; truncated: boolean;
-  /** Pairs of records that should be causally ordered, with the verdict on whether timestamps establish that order. */
+
   pairs: CausalPair[];
   notes: string[];
 }
@@ -77,7 +64,6 @@ export interface CausalPair {
   order: 'established' | 'not-established' | 'violated';
 }
 
-/* ------------------------------ timestamp basis ------------------------------ */
 export function classifyTimestamp(raw: string): { basis: TimeBasis; offsetLabel?: string; resolutionMs: number } {
   const t = raw.trim();
   if (/^\d{13}$/.test(t)) return { basis: 'epoch', resolutionMs: 1 };
@@ -94,7 +80,6 @@ export function classifyTimestamp(raw: string): { basis: TimeBasis; offsetLabel?
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19);
 
-/* ------------------------------ main ------------------------------ */
 export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): TemporalModel {
   const issues: TIssue[] = [];
   const byId = new Map<string, TEvent>();
@@ -103,7 +88,6 @@ export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): Tem
   const perFile = new Map<string, TEvent[]>();
   const addIssue = (i: Omit<TIssue, 'id'>) => { const id = `T-${i.kind}-${issues.length + 1}`; issues.push({ ...i, id }); i.eventIds.forEach((e) => byId.get(e)?.issueIds.push(id)); return id; };
 
-  // 1. normalise every event ------------------------------------------------------------------------------------------
   for (const ev of evidence) {
     const list: TEvent[] = [];
     for (const e of ev.events) {
@@ -120,7 +104,6 @@ export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): Tem
   }
   const allEvents = [...perFile.values()].flat();
 
-  // 2. per-file: out-of-order, sequence vs time, duplicates, sequence gaps, rotation, time gaps ------------------------
   for (const ev of evidence) {
     const list = perFile.get(ev.id)!;
     let maxTs = -Infinity, maxEv: TEvent | null = null, ooo = 0;
@@ -188,7 +171,6 @@ export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): Tem
     }
   }
 
-  // 3. timezone representation ---------------------------------------------------------------------------------------
   const labels = new Map<string, Set<string>>();
   for (const [id, list] of perFile) labels.set(id, new Set(list.map((t) => t.offsetLabel ?? (t.basis === 'epoch' ? 'epoch' : 'none'))));
   for (const [id, set] of labels) {
@@ -206,7 +188,6 @@ export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): Tem
     });
   }
 
-  // 4. cross-source causal pairs -> order, offset, drift, timezone ---------------------------------------------------
   const pairs: CausalPair[] = [];
   const wide: { cause: TEvent; effect: TEvent; delta: number; unique: boolean }[] = [];
   const deltasByDir = new Map<string, { cause: TEvent; effect: TEvent; delta: number; rule: string }[]>();
@@ -292,7 +273,6 @@ export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): Tem
     }
   }
 
-  // wide-window pass: a source that is a whole timezone step away never pairs within 60 s ------------------------------
   const wideBy = new Map<string, typeof wide>();
   for (const w of wide) { const k = `${w.cause.evidenceId}>${w.effect.evidenceId}`; (wideBy.get(k) ?? wideBy.set(k, []).get(k)!).push(w); }
   for (const [k, v] of wideBy) {
@@ -305,7 +285,6 @@ export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): Tem
       eventIds: v.flatMap((x) => [x.cause.id, x.effect.id]), evidenceIds: [a, b], start: Math.min(...v.map((x) => x.cause.normalized)), end: Math.max(...v.map((x) => x.effect.normalized)) });
   }
 
-  // 5. activity after a session was closed ---------------------------------------------------------------------------
   const ended = new Map<string, TEvent>();
   for (const ev of evidence) for (const e of ev.events) {
     if (!e.session || !/session\s+(closed|ended|terminated|expired)/i.test(e.message)) continue;
@@ -318,7 +297,6 @@ export function buildTemporal(evidence: EvidenceItem[], analysis: Analysis): Tem
       detail: `${t.evidenceName} line ${t.line} shows activity in session ${e.session} ${fmtDelta(t.normalized - end.normalized)} after ${end.evidenceName} recorded it closed.`, eventIds: [end.id, t.id], evidenceIds: [end.evidenceId, t.evidenceId], start: end.normalized, end: t.normalized });
   }
 
-  // 6. engine contradictions, surfaced on the same axis ---------------------------------------------------------------
   for (const cl of analysis.clusters) for (const x of cl.contradictions) {
     if (!byId.has(x.a.eventId) || !byId.has(x.b.eventId)) continue;
     addIssue({ kind: 'contradiction', severity: x.severity === 'high' || x.severity === 'critical' ? 'high' : 'medium', basis: 'observed', title: x.title, detail: x.explanation,

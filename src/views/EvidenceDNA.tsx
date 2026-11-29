@@ -58,7 +58,6 @@ export default function EvidenceDNA({ route }: { route: WRoute }) {
   );
 }
 
-/* ---------------- identity + integrity ---------------- */
 function Identity({ ev }: { ev: ReturnType<typeof useCase>['ev'][number] }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -109,7 +108,6 @@ function Identity({ ev }: { ev: ReturnType<typeof useCase>['ev'][number] }) {
   );
 }
 
-/* ---------------- lineage ---------------- */
 function Lineage({ ev, cur, stage, onPick, stages, analysis, cfs }: { ev: ReturnType<typeof useCase>['ev']; cur: string; stage: Stage['id']; onPick: (id: string, st: Stage['id']) => void; stages: Stage[]; analysis: ReturnType<typeof useCase>['analysis']; cfs: ReturnType<typeof useCase>['cfs'] }) {
   const all = useMemo(() => ev.map((e) => ({ e, st: e.id === cur ? stages : lineage(e, ev, analysis, cfs) })), [ev, cur, stages, analysis, cfs]);
   const H = 56 + ev.length * 52;

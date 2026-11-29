@@ -31,7 +31,6 @@ export const NAV: { view: View; label: string; icon: ReactNode }[] = [
   { view: 'settings', label: 'Settings', icon: <Cog size={18} /> },
 ];
 
-/** Sidebar grouping: label shown above the first item of each group. */
 const GROUP_START: Partial<Record<View, string>> = { overview: 'Workspace', truth: 'Flagship', evidence: 'Evidence', lab: 'Analysis', reports: 'Output' };
 
 const COLLAPSE_KEY = 'echoshift:sidebar-collapsed';
@@ -48,7 +47,6 @@ function useDismiss(open: boolean, close: () => void) {
   return ref;
 }
 
-/* ------------------------------ sidebar ------------------------------ */
 function SidebarBody({ view, collapsed, onNav }: { view: View; collapsed: boolean; onNav?: () => void }) {
   return (
     <nav aria-label="Primary" className="dash-scroll flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-3">
@@ -74,7 +72,7 @@ function SidebarBody({ view, collapsed, onNav }: { view: View; collapsed: boolea
 
 export function Sidebar({ view, mobileOpen, closeMobile }: { view: View; mobileOpen: boolean; closeMobile: () => void }) {
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; } });
-  const toggle = () => setCollapsed((c) => { try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* ignore */ } return !c; });
+  const toggle = () => setCollapsed((c) => { try { localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { } return !c; });
   return (
     <>
       <motion.aside initial={false} animate={{ width: collapsed ? 72 : 264 }} transition={{ duration: 0.2, ease: 'easeOut' }}
@@ -109,7 +107,6 @@ export function Sidebar({ view, mobileOpen, closeMobile }: { view: View; mobileO
   );
 }
 
-/* ------------------------------ global search ------------------------------ */
 interface Hit { key: string; group: string; title: string; sub: string; run: () => void }
 function GlobalSearch() {
   const s = useWS();
@@ -183,7 +180,6 @@ function GlobalSearch() {
   );
 }
 
-/* ------------------------------ investigation status ------------------------------ */
 function CaseSwitcher() {
   const s = useWS();
   const [open, setOpen] = useState(false);
@@ -217,7 +213,6 @@ function CaseSwitcher() {
   );
 }
 
-/* ------------------------------ notifications ------------------------------ */
 function Notifications() {
   const s = useWS();
   const [open, setOpen] = useState(false);
@@ -256,7 +251,6 @@ function Notifications() {
   );
 }
 
-/* ------------------------------ profile ------------------------------ */
 function Profile() {
   const { settings } = useWS();
   const [open, setOpen] = useState(false);

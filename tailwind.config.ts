@@ -1,13 +1,5 @@
 import type { Config } from 'tailwindcss';
 
-/**
- * ECHOSHIFT forensic palette.
- * Legacy token names (cyan-echo, violet-echo, ink, panel) are kept so existing components inherit the new system:
- *   cyan-echo   -> forensic amber   (investigation highlight / primary action)
- *   violet-echo -> muted steel blue (inferred / secondary)
- *   rose        -> threat red       (genuine threats only)
- *   emerald     -> verification green
- */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
@@ -29,7 +21,7 @@ export default {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
-      // Tighter radii across the whole product: precise, instrument-like surfaces instead of soft rounded cards.
+
       borderRadius: { sm: '2px', DEFAULT: '3px', md: '3px', lg: '4px', xl: '4px', '2xl': '6px', '3xl': '6px' },
       boxShadow: { glow: '0 0 0 1px rgba(230,162,60,.35)' },
     },

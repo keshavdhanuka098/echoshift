@@ -1,4 +1,4 @@
-/** DEMO DATA. Simulated cases used where no backend exists. Logs are raw text parsed by the same ingestion path as uploads. */
+
 import type { Confirmation, EvidenceItem, Investigation } from './types';
 import { ingestText, sha256Text } from './parser';
 

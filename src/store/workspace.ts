@@ -1,4 +1,4 @@
-/** Workspace store. In-memory state with localStorage persistence (no backend exists). Demo records are rebuilt each load. */
+
 import { useSyncExternalStore } from 'react';
 import { analyze, type Analysis } from '../lib/forensics/consistency';
 import { DEMO_CONFIRMATIONS, DEMO_INVESTIGATIONS, buildDemoEvidence } from '../lib/forensics/demo';
@@ -29,7 +29,7 @@ export interface WSState {
   notices: Notice[];
   readIds: string[];
   custody: Record<string, CustodyEntry[]>;
-  /** Analyst trust decisions per investigation, keyed by evidence ID. The evidence itself is never altered. */
+
   trust: Record<string, TrustMap>;
   toasts: Toast[];
   persistError?: string;
@@ -58,7 +58,6 @@ const set = (p: Partial<WSState>) => { state = { ...state, ...p }; emit(); };
 export const getState = () => state;
 export function useWS(): WSState { return useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => state); }
 
-/* ---------------- persistence ---------------- */
 const blank = (): Persisted => ({
   v: 1, userInvs: [], invOverrides: {}, hiddenDemo: [], userEvidence: [], evOverrides: {}, confirmations: [],
   assumptions: {}, reports: {}, settings: DEFAULT_SETTINGS, activeId: null, readIds: [], notices: [],
@@ -91,7 +90,6 @@ function save() {
 }
 const commit = (p: Partial<WSState>) => { set(p); save(); };
 
-/* ---------------- init ---------------- */
 let initPromise: Promise<void> | null = null;
 export function init(): Promise<void> {
   if (initPromise) return initPromise;
@@ -130,7 +128,6 @@ function applyEvOverride(e: EvidenceItem, o?: { sourceKind?: SourceKind; referen
   return out;
 }
 
-/* ---------------- toasts & notices ---------------- */
 let toastId = 1;
 export function toast(kind: Toast['kind'], text: string) {
   const id = toastId++;
@@ -141,7 +138,6 @@ export const dismissToast = (id: number) => set({ toasts: state.toasts.filter((t
 function notice(n: Omit<Notice, 'id' | 'at'>) { state = { ...state, notices: [...state.notices, { ...n, id: `N-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, at: Date.now() }] }; }
 export const markRead = (ids: string[]) => commit({ readIds: [...new Set([...state.readIds, ...ids])] });
 
-/* ---------------- investigations ---------------- */
 export interface NewInvestigation { title: string; description: string; severity: Severity; status: InvStatus; tags: string[] }
 export function createInvestigation(i: NewInvestigation): string {
   const year = new Date().getFullYear();
@@ -174,7 +170,6 @@ export const requestNewInvestigation = () => set({ newInvRequest: true });
 export const clearNewInvestigationRequest = () => set({ newInvRequest: false });
 export const setActive = (id: string) => commit({ activeId: id });
 
-/* ---------------- evidence ---------------- */
 const logCustody = (id: string, kind: CustodyEntry['kind'], detail: string): Record<string, CustodyEntry[]> => ({ ...state.custody, [id]: [...(state.custody[id] ?? []), { at: Date.now(), kind, detail }].slice(-50) });
 export function addEvidence(items: EvidenceItem[]) {
   if (!items.length) return;
@@ -213,8 +208,6 @@ export async function verifyOne(id: string): Promise<{ integrity: EvidenceItem['
   return r;
 }
 
-/* ---------------- forensic truth engine: trust marks ---------------- */
-/** Record (or clear, with 'trusted' and no note) an analyst's decision about one evidence file. Logged to chain of custody. */
 export function setTrustMark(invId: string, evidenceId: string, status: TrustStatus, note?: string) {
   const ev = state.evidence.find((e) => e.id === evidenceId && e.invId === invId);
   if (!ev) return;
@@ -232,7 +225,6 @@ export function clearTrustMarks(invId: string) {
   toast('info', 'Trust marks cleared');
 }
 
-/* ---------------- confirmations, what-if, reports ---------------- */
 export function addConfirmation(c: { invId: string; title: string; note: string; evidenceIds: string[]; ts: number }): string | null {
   if (c.evidenceIds.length < 2) return 'Select at least two evidence files that support this finding.';
   if (c.note.trim().length < 20) return 'Write a rationale of at least 20 characters.';
@@ -257,7 +249,6 @@ export function patchReport(invId: string, p: Partial<ReportDraft>) {
 export const rerunAnalysis = () => set({ rerun: state.rerun + 1 });
 export function updateSettings(p: Partial<Settings>) { commit({ settings: { ...state.settings, ...p } }); }
 
-/* ---------------- workspace data management ---------------- */
 export function exportWorkspace(): string {
   save();
   return JSON.stringify({ app: 'echoshift', exportedAt: new Date().toISOString(), data: persisted }, null, 2);
@@ -272,17 +263,16 @@ export async function importWorkspace(text: string): Promise<string | null> {
   } catch (e) { return e instanceof Error ? e.message : 'Import failed'; }
 }
 export async function resetWorkspace(scope: 'demo' | 'all') {
-  if (scope === 'all') { try { localStorage.removeItem(KEY); } catch { /* ignore */ } persisted = blank(); }
+  if (scope === 'all') { try { localStorage.removeItem(KEY); } catch { } persisted = blank(); }
   else if (persisted) { persisted.hiddenDemo = []; persisted.invOverrides = {}; persisted.evOverrides = {}; }
   initPromise = null; state = { ...state, ready: false, activeId: null, settings: scope === 'all' ? DEFAULT_SETTINGS : state.settings };
   emit();
   if (scope === 'all' && persisted) { persisted.settings = DEFAULT_SETTINGS; }
-  try { localStorage.setItem(KEY, JSON.stringify(persisted)); } catch { /* ignore */ }
+  try { localStorage.setItem(KEY, JSON.stringify(persisted)); } catch { }
   await init();
   toast('ok', scope === 'all' ? 'Workspace cleared' : 'Demo cases restored');
 }
 
-/* ---------------- derived: analysis cache ---------------- */
 const cache = new Map<string, Analysis>();
 export function getAnalysis(invId: string | null, evidence = state.evidence, assumptions = state.assumptions, rerun = state.rerun): Analysis {
   const ev = evidence.filter((e) => e.invId === invId);

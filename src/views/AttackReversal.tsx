@@ -15,7 +15,7 @@ export default function AttackReversal({ route }: { route: WRoute }) {
   const anchors = useMemo(() => findAnchors(ev, analysis), [ev, analysis]);
   const [anchorId, setAnchorId] = useState<string>(route.p1 ?? '');
   const [look, setLook] = useState('6h');
-  const [cursor, setCursor] = useState<number | null>(null); // null = show everything
+  const [cursor, setCursor] = useState<number | null>(null);
   const [show, setShow] = useState<Record<Show, boolean>>({ observed: true, inferred: true });
   const [dist, setDist] = useState<string[]>([]);
   useEffect(() => { if (route.p1) setAnchorId(route.p1); }, [route.p1]);

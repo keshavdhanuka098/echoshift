@@ -7,7 +7,6 @@ import { FAKE_REF, FILES } from '../lib/forensics/demo';
 import { SOURCE_LABEL } from '../lib/forensics/sources';
 import type { SourceKind } from '../lib/forensics/types';
 
-/** The hero preview is the bundled demo case INV-2026-1152. Hashes are computed in the browser from the same log text the workspace ingests. */
 const CASE_ID = 'INV-2026-1152';
 const KIND: Record<string, SourceKind> = { ACC: 'access_control', VPN: 'vpn', DB: 'database', AUD: 'audit' };
 const kindOf = (id: string): SourceKind => KIND[id.split('-')[2]] ?? 'unknown';

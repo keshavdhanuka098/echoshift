@@ -1,8 +1,4 @@
-/**
- * Evidence DNA: deterministic visual identity, per-record hashes, correlation and lineage for evidence files.
- * Hashes are real SHA-256 (WebCrypto). A hash shows the bytes match some other copy of the bytes. It does NOT show
- * the original evidence was authentic or unaltered before it was first hashed.
- */
+
 import type { Analysis } from './consistency';
 import { sha256Text } from './parser';
 import { buildTimeline } from './timeline';
@@ -10,7 +6,6 @@ import type { Confirmation, EvidenceItem } from './types';
 
 export const HASH_LIMITS = 'A matching hash shows this file is byte-for-byte identical to whatever the hash was computed from. It does not prove that source was authentic, complete or unaltered before it was first hashed. Only a reference hash taken independently at collection (from the source system or a SIEM) supports that, and even then only for the copy it was taken from.';
 
-/** 6x6 mirrored cell grid plus colours, all derived from the hash, so identical bytes always look identical. */
 export function dnaGlyph(hash: string) {
   const nib = (i: number) => parseInt(hash[i % hash.length] ?? '0', 16) || 0;
   const hue = (i: number) => (((nib(i) << 4) | nib(i + 1)) * 360 / 256) | 0;
@@ -23,7 +18,7 @@ export async function manifestHash(evidence: EvidenceItem[]): Promise<string> {
   const lines = [...evidence].sort((a, b) => a.name.localeCompare(b.name) || a.sha256.localeCompare(b.sha256)).map((e) => `${e.name}\t${e.sha256}`);
   return sha256Text(lines.join('\n'));
 }
-/** SHA-256 of each raw log line (real), keyed by event id. */
+
 export async function lineHashes(ev: EvidenceItem, limit = 300): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const evs = ev.events.slice(0, limit);
@@ -78,7 +73,6 @@ export function lineage(ev: EvidenceItem, evidence: EvidenceItem[], analysis: An
   ];
 }
 
-/** Metadata changes recorded in this browser session store. Evidence bytes are never edited; only metadata can change. */
 export interface CustodyEntry { at: number; kind: 'verified' | 'reference_set' | 'source_reassigned' | 'trust_marked'; detail: string }
 export function history(ev: EvidenceItem, extra: CustodyEntry[] = []): { at: number; label: string; detail: string }[] {
   const base = [{ at: ev.ingestedAt, label: 'Ingested', detail: `Hashed and parsed${ev.isDemo ? ' (seeded demo record)' : ` by ${ev.uploadedBy}`}` }];

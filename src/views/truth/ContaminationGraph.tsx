@@ -59,7 +59,7 @@ export function ContaminationGraph({ report, invId, selectedId, onSelect, evId, 
     const edges: Edge[] = [];
     for (const r of rows) {
       const c = r.conclusion, hold = new Set([...r.evaluation.holdS, ...r.evaluation.holdC].map((g) => g.id));
-      // one edge per (evidence, role); it is "alive" if any group that uses that evidence is still intact
+
       const live = new Map<string, boolean>();
       for (const [role, groups] of [['supports', c.support], ['challenges', c.challenges]] as const) for (const g of groups) for (const id of g.evidenceIds) {
         const key = `${id}|${role}`; live.set(key, (live.get(key) ?? false) || hold.has(g.id));
@@ -77,7 +77,7 @@ export function ContaminationGraph({ report, invId, selectedId, onSelect, evId, 
 
   const [note, setNote] = useState('');
   const sel = report.evidence.find((e) => e.id === evId) ?? null;
-  useEffect(() => { setNote(sel ? report.trust[sel.id]?.note ?? '' : ''); }, [sel?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setNote(sel ? report.trust[sel.id]?.note ?? '' : ''); }, [sel?.id]);
   const preview = useMemo(() => {
     if (!sel) return null;
     const out: Partial<Record<TrustStatus, ReturnType<typeof propagate>['summary']>> = {};

@@ -1,9 +1,4 @@
-/**
- * Digital Reality Consistency Engine.
- * Compares what independent systems claim about the same activity. It reports contradictions, missing evidence and
- * ranked explanations with explicit uncertainty. By design it can NEVER emit "confirmed attack": the strongest
- * automatic verdict is 'suspicious' (requires analyst validation). Confirmation is a separate, human, gated action.
- */
+
 import { BASE_RELIABILITY, CLAIM_SHORT, SOURCE_LABEL } from './sources';
 import type { Assumptions, AssumptionKey, ClaimKind, EvidenceItem, LogEvent, Severity, SourceKind } from './types';
 
@@ -44,7 +39,6 @@ export interface Analysis {
   ranAt: number;
 }
 
-/* ---------- reliability ---------- */
 export function reliabilityOf(ev: EvidenceItem): Reliability {
   const base = BASE_RELIABILITY[ev.sourceKind];
   const integrity = ev.integrity === 'verified' ? 1 : ev.integrity === 'recorded' ? 0.93 : 0.35;
@@ -56,7 +50,6 @@ export function reliabilityOf(ev: EvidenceItem): Reliability {
   return { value: base * integrity * anomaly, base, integrity, anomaly, notes };
 }
 
-/* ---------- hypotheses ---------- */
 const HYP_IDS: HypId[] = ['clock', 'gap', 'stale', 'bypass', 'tamper'];
 const PRIOR: Record<HypId, number> = { clock: 0.15, gap: 0.25, stale: 0.25, bypass: 0.2, tamper: 0.15 };
 const HYP_META: Record<HypId, { title: string; summary: string; malicious: boolean; tests: string[] }> = {
@@ -98,8 +91,8 @@ export const INDICATORS: Record<string, Indicator> = {
   svcKeyAnomalous: { label: 'Service-account key used from an unexpected host', lr: L(0.2, 0.2, 0.2, 0.9, 0.4), source: 'analyst' },
 };
 export const ASSUMPTION_KEYS: AssumptionKey[] = ['netSensorDrops', 'authChainIntact', 'authChainBroken', 'appCacheFallback', 'svcKeyAnomalous'];
-const MALICIOUS_CORROBORATION = 0.7; // an indicator corroborates manipulation only if it favours a malicious hypothesis...
-const BENIGN_CEILING = 0.6; // ...without being about as likely under a benign one (so 'timestamps aligned' does not count)
+const MALICIOUS_CORROBORATION = 0.7;
+const BENIGN_CEILING = 0.6;
 const corroborates = (k: string) => {
   const lr = INDICATORS[k].lr;
   return Math.max(lr.bypass, lr.tamper) >= MALICIOUS_CORROBORATION && Math.max(lr.clock, lr.gap, lr.stale) < BENIGN_CEILING;
@@ -114,7 +107,6 @@ function score(observed: string[]) {
   return prob;
 }
 
-/* ---------- clustering ---------- */
 const WINDOW = 300_000;
 const isPrivate = (ip?: string) => !!ip && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
 
@@ -151,7 +143,6 @@ export function analyze(evidence: EvidenceItem[], assumptions: Assumptions = {})
   };
   all.sort((a, b) => a.ts - b.ts);
 
-  // union claims that share an actor or session within WINDOW; then attach actor-less claims by IP.
   const uf = new UF(all.length);
   const last = new Map<string, number>();
   const linkKey = (k: string, i: number) => {
@@ -225,7 +216,7 @@ export function analyze(evidence: EvidenceItem[], assumptions: Assumptions = {})
         addC('physical-remote', 'Physical and remote presence overlap', a, b, ext ? 'medium' : 'low',
           `The same user badged in physically and holds a remote session${ext ? ' from an external address' : ''} within ${Math.round(Math.abs(a.ts - b.ts) / 60000)} min. This can be legitimate (credential sharing, VPN from inside) but needs explaining.`);
       }
-      // agreement
+
       if (a.claim === 'auth_granted' && (b.claim === 'data_access' || b.claim === 'data_change') && sameActor && b.ts > a.ts && b.ts - a.ts <= 600_000)
         addR('grant-then-access', 'Login precedes data access', a, b, `${a.sourceName} login success precedes ${b.sourceName} data activity: a consistent causal chain.`);
       if (a.claim === 'auth_denied' && b.claim === 'session_absent' && covers(b, a.ts))
@@ -236,7 +227,6 @@ export function analyze(evidence: EvidenceItem[], assumptions: Assumptions = {})
         addR('grant-session', 'Login and session agree', a, b, 'Login success and an active session were both recorded.');
     }
 
-    // missing evidence
     const missing: MissingItem[] = [];
     const acts = records.filter((r) => r.claim === 'data_access' || r.claim === 'data_change');
     if (acts.length) {
@@ -256,7 +246,6 @@ export function analyze(evidence: EvidenceItem[], assumptions: Assumptions = {})
     const cons = [...contradictions.values()].sort((x, y) => (y.severity === 'high' ? 1 : 0) - (x.severity === 'high' ? 1 : 0) || x.a.ts - y.a.ts);
     const rels = [...relations.values()];
 
-    // scores
     const w = (a: SourceRecord, b: SourceRecord) => a.reliability.value * b.reliability.value;
     const agreeW = rels.reduce((s, r) => s + w(r.a, r.b), 0);
     const confW = cons.reduce((s, c) => s + w(c.a, c.b) * sevW[c.severity], 0);
@@ -271,7 +260,6 @@ export function analyze(evidence: EvidenceItem[], assumptions: Assumptions = {})
       matrix.push({ a: A, b: B, agree: ag, conflict: cf, score: ag + cf > 0 ? (ag - cf) / (ag + cf) : null });
     }
 
-    // cards: one record per source, most relevant first (in a contradiction, else earliest)
     const inCon = new Set(cons.flatMap((c) => [c.a.key, c.b.key]));
     const firstAff = Math.min(...records.filter((r) => r.claim !== 'session_absent' && r.claim !== 'auth_denied').map((r) => r.ts), Infinity);
     const cards = srcIds.map((id) => {
@@ -285,7 +273,6 @@ export function analyze(evidence: EvidenceItem[], assumptions: Assumptions = {})
       return ranked[0];
     }).sort((a, b) => a.ts - b.ts);
 
-    // hypotheses
     const observed: string[] = [];
     const has = (r: string) => cons.some((c) => c.rule === r);
     if (has('auth-conflict')) observed.push('authConflict');
@@ -341,7 +328,7 @@ export function analyze(evidence: EvidenceItem[], assumptions: Assumptions = {})
 
     const affirming = records.filter((r) => r.claim !== 'session_absent' && r.claim !== 'auth_denied' && r.claim !== 'audit_entry');
     const denying = [...records.filter((r) => r.claim === 'session_absent' || r.claim === 'auth_denied')];
-    // dedupe denial windows that don't cover any activity
+
     const firstA = affirming.length ? Math.min(...affirming.map((r) => r.ts)) : 0;
     const denyUsed = denying.filter((r) => r.claim !== 'session_absent' || affirming.some((a) => covers(r, a.ts)) || covers(r, firstA));
     const sumW = (rs: SourceRecord[]) => rs.reduce((s, r) => s + r.reliability.value, 0);

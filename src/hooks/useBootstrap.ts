@@ -13,7 +13,6 @@ export const STAGES = [
 const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<void>((r) => setTimeout(r, ms))]);
 
-/** Each task does real initialization work; progress advances only when the task completes. */
 const TASKS: (() => Promise<unknown>)[] = [
   async () => {
     if (!window.isSecureContext || !crypto?.subtle) throw new Error('Insecure context: integrity checks degraded');
@@ -35,10 +34,6 @@ const TASKS: (() => Promise<unknown>)[] = [
 export const LOAD_SECONDS = 7;
 export interface Boot { progress: MotionValue<number>; stage: number; done: boolean; warnings: string[] }
 
-/**
- * Runs the real start-up tasks in parallel while the progress value climbs from 0 to 1 over exactly LOAD_SECONDS.
- * The loader finishes only when both the animation and every task have finished, so 100% is never shown early.
- */
 export function useBootstrap(): Boot {
   const progress = useMotionValue(0);
   const [stage, setStage] = useState(0);
@@ -53,7 +48,7 @@ export function useBootstrap(): Boot {
     const tasks = Promise.all(TASKS.map((t) => t().catch((e) => { warn.push(e instanceof Error ? e.message : String(e)); })));
     const ctl = animate(progress, 1, { duration: LOAD_SECONDS, ease: [0.3, 0.1, 0.7, 0.9] });
     void Promise.all([ctl.then(() => undefined), tasks]).then(async () => {
-      await new Promise((r) => setTimeout(r, 600)); // hold on 100% so it is read
+      await new Promise((r) => setTimeout(r, 600));
       if (cancelled) return;
       setWarnings(warn); setDone(true);
     });

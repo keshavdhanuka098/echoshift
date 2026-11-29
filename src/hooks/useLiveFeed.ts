@@ -13,7 +13,6 @@ const POOL: Omit<FeedItem, 'id' | 'at'>[] = [
 ];
 const rnd = (n: number) => Math.floor(Math.random() * n);
 
-/** DEMO: a simulated activity stream (no backend). Counts per tick drive the chart. */
 export function useLiveFeed(enabled: boolean, paused: boolean) {
   const [series, setSeries] = useState<number[]>(() => Array.from({ length: 40 }, (_, i) => 3 + Math.round(2 + 2 * Math.sin(i / 3) + (i * 7 % 5) / 2)));
   const [feed, setFeed] = useState<FeedItem[]>([]);

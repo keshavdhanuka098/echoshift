@@ -4,7 +4,6 @@ export type View = 'overview' | 'investigations' | 'truth' | 'evidence' | 'consi
 export const VIEWS: View[] = ['overview', 'investigations', 'truth', 'evidence', 'consistency', 'timeline', 'graph', 'lab', 'dna', 'reversal', 'assistant', 'reports', 'settings'];
 export interface WRoute { view: View; p1?: string; p2?: string }
 
-/** Hash shape: #/investigate/<view>/<param1>/<param2>. Plain "#/investigate" (Part 1 link) resolves to the overview. */
 function read(): WRoute {
   const parts = window.location.hash.replace(/^#\/?/, '').split('/').slice(1).map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
   const view = (VIEWS as string[]).includes(parts[0]) ? (parts[0] as View) : 'overview';

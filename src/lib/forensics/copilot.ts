@@ -1,8 +1,4 @@
-/**
- * AI Forensic Assistant core. Every statement the assistant makes is a Claim that must cite evidence records.
- * Two providers: a local SIMULATED one (rules over the engine output, no language model) and an optional HTTP backend.
- * Backend replies are validated: claims whose citations do not resolve to real records are flagged as unverified.
- */
+
 import type { Analysis } from './consistency';
 import { fmtDelta, pct } from './format';
 import { leading, isUndecided, type WhatIf } from './hypotheses';
@@ -153,7 +149,6 @@ const cites = (ev: EvidenceItem[], e: { eventIds: string[]; evidenceIds: string[
   return out.filter((o) => o.evidenceId);
 };
 
-/* ---------------- providers ---------------- */
 export interface Provider { id: 'simulated' | 'backend'; label: string; ask(q: string, ctx: Ctx, signal?: AbortSignal): Promise<Reply> }
 const wait = (ms: number, signal?: AbortSignal) => new Promise<void>((res, rej) => {
   const t = setTimeout(res, ms);
@@ -175,7 +170,6 @@ export function compactContext(x: Ctx) {
   };
 }
 
-/** Validate a backend reply: keep only claims whose citations resolve to real evidence or event ids. */
 export function validateReply(raw: unknown, q: string, x: Ctx): Reply {
   const r = blank(q); r.source = 'backend';
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -216,5 +210,5 @@ export function httpProvider(url: string): Provider {
 }
 const AI_KEY = 'echoshift:ai-endpoint';
 export const getEndpoint = (): string => { try { return localStorage.getItem(AI_KEY) ?? (import.meta.env.VITE_ECHOSHIFT_AI_URL as string | undefined) ?? ''; } catch { return ''; } };
-export const setEndpoint = (u: string) => { try { if (u) localStorage.setItem(AI_KEY, u); else localStorage.removeItem(AI_KEY); } catch { /* ignore */ } };
+export const setEndpoint = (u: string) => { try { if (u) localStorage.setItem(AI_KEY, u); else localStorage.removeItem(AI_KEY); } catch { } };
 export const providerFor = (url: string): Provider => { if (!url) return simulatedProvider; try { return httpProvider(url); } catch { return simulatedProvider; } };

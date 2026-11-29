@@ -1,11 +1,10 @@
-/** Log ingestion: format detection, timestamp/event extraction, source identification and SHA-256 integrity. */
+
 import type { ClaimKind, EventLevel, EvidenceItem, IntegrityStatus, LogEvent, LogFormat, SourceGuess, SourceKind } from './types';
 import { SOURCE_LABEL } from './sources';
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_LINES = 50_000;
 
-/* ---------------- hashing ---------------- */
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
 export async function sha256Bytes(data: Uint8Array): Promise<string> {
   if (!globalThis.crypto?.subtle) throw new Error('WebCrypto unavailable: cannot compute SHA-256 in this browser context');
@@ -14,7 +13,6 @@ export async function sha256Bytes(data: Uint8Array): Promise<string> {
 export const sha256Text = (s: string) => sha256Bytes(new TextEncoder().encode(s));
 export const isSha256 = (s: string) => /^[a-f0-9]{64}$/i.test(s.trim());
 
-/* ---------------- timestamps ---------------- */
 const ISO = /(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:[.,](\d{1,6}))?\s*(Z|[+-]\d{2}:?\d{2})?/;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const SYSLOG = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\b/;
@@ -44,7 +42,6 @@ export function parseTimestamp(s: string, refYear = new Date().getUTCFullYear())
   return null;
 }
 
-/* ---------------- claim classification ---------------- */
 const CLAIM_RULES: [ClaimKind, RegExp][] = [
   ['log_integrity_event', /logs?\s+(was\s+|were\s+)?(rotated|cleared|truncated|deleted)|rotation\s+(early|forced)/i],
   ['remote_session', /vpn\s+session\s+(opened|established)|remote\s+(login|session)\s+(opened|established)/i],
@@ -64,7 +61,6 @@ export function classify(text: string): ClaimKind | undefined {
 const levelFor = (c?: ClaimKind): EventLevel =>
   c === 'log_integrity_event' ? 'alert' : c === 'auth_denied' || c === 'session_absent' ? 'warn' : 'info';
 
-/* ---------------- line parsing helpers ---------------- */
 const KV = /([A-Za-z_][\w.-]*)=("([^"]*)"|[^\s,;]+)/g;
 function kvPairs(s: string): Record<string, string> {
   const o: Record<string, string> = {};
@@ -192,7 +188,6 @@ export function parseLog(text: string, evidenceId: string, refYear?: number): Pa
   return { format, events, anomalies, lineCount: nonEmpty, parsedLines: events.length };
 }
 
-/* ---------------- source identification ---------------- */
 const NAME_TOKENS: Record<Exclude<SourceKind, 'unknown'>, string[]> = {
   application: ['app', 'application', 'portal', 'web', 'api', 'webapp', 'appsrv'],
   authentication: ['auth', 'authd', 'sso', 'idp', 'ldap', 'radius', 'kerberos', 'iam', 'login'],
@@ -238,7 +233,6 @@ function commonHost(events: LogEvent[]): string | undefined {
   return [...c.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-/* ---------------- ingestion ---------------- */
 export interface IngestArgs {
   id: string; invId: string; name: string; text: string; bytes?: Uint8Array;
   referenceSha256?: string; uploadedBy: string; isDemo: boolean; refYear?: number; now?: number;
@@ -272,7 +266,6 @@ export async function ingestText(a: IngestArgs): Promise<EvidenceItem> {
   };
 }
 
-/** Re-hash retained content and compare with the ingestion hash and (if any) the reference hash. */
 export async function verifyEvidence(ev: EvidenceItem): Promise<{ integrity: IntegrityStatus; verifiedAt: number; note: string }> {
   const now = Date.now();
   if (ev.content === undefined) return { integrity: ev.integrity, verifiedAt: now, note: 'Original bytes were not retained, so the hash cannot be recomputed in this session.' };
@@ -293,7 +286,6 @@ export function looksBinary(bytes: Uint8Array): boolean {
   return bad > 0;
 }
 
-/** Read a browser File into an IngestArgs-compatible payload, or throw a human-readable error. */
 export async function readFileForIngest(file: File): Promise<{ text: string; bytes: Uint8Array }> {
   if (file.size === 0) throw new Error('File is empty');
   if (file.size > MAX_FILE_BYTES) throw new Error(`File is ${(file.size / 1048576).toFixed(1)} MB; the limit is ${MAX_FILE_BYTES / 1048576} MB`);

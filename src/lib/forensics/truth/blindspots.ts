@@ -1,13 +1,4 @@
-/**
- * Investigation blind-spot detection.
- *
- * Ten evidence categories feed ten investigative questions. A question is ANSWERABLE only when every category it needs
- * has at least one usable (not compromised / modified) evidence file whose observed span touches the incident window.
- * Completeness is the plain count of answerable questions out of ten: no weighting, no invented percentage.
- *
- * "What cannot be established" and "what would help" are curated forensic guidance (basis: inferred), not findings
- * extracted from the logs.
- */
+
 import type { Analysis } from '../consistency';
 import type { EvidenceItem } from '../types';
 import { isUsable, type CategoryId, type TrustState } from './types';
@@ -52,7 +43,6 @@ export const QUESTIONS: QuestionDef[] = [
   { id: 'q-remote', question: 'Where did the remote session originate, from which device?', needs: ['vpn'] },
 ];
 
-/* ---------------- category detection ---------------- */
 const NAME = {
   packet_capture: /(pcap|tcpdump|wireshark|tshark|packet)/i, dns: /(^|[^a-z])(dns|named|bind|unbound|resolver)([^a-z]|$)/i,
   endpoint: /(edr|endpoint|sysmon|osquery|auditd|crowdstrike|defender|carbonblack)/i,
@@ -64,7 +54,6 @@ const CONTENT = {
 };
 function sample(ev: EvidenceItem) { return ev.events.slice(0, 60).map((e) => e.raw).join('\n') + ' ' + (ev.content ?? '').slice(0, 2000); }
 
-/** Which categories an evidence file provides. Text-matching categories use filename and content markers only. */
 export function categoriesOf(ev: EvidenceItem): CategoryId[] {
   const out: CategoryId[] = [];
   const s = sample(ev);
@@ -107,10 +96,6 @@ export function incidentWindow(evidence: EvidenceItem[], analysis: Analysis): { 
 const spanOf = (ev: EvidenceItem) => ev.events.length ? { a: Math.min(...ev.events.map((e) => e.ts)), b: Math.max(...ev.events.map((e) => e.windowEnd ?? e.ts)) } : null;
 const overlaps = (s: { a: number; b: number } | null, w: { start: number; end: number } | null) => !s || !w || (s.a <= w.end && s.b >= w.start);
 
-/**
- * `evidence` is every file in the case; `trust` decides which of them still count. `hasCategory` (baseline, ignoring marks)
- * separates "never supplied" (missing) from "supplied but unusable".
- */
 export function detectBlindSpots(evidence: EvidenceItem[], analysis: Analysis, trust: Record<string, TrustState>): BlindSpotReport {
   const win = incidentWindow(evidence, analysis);
   const categories: CategoryStatus[] = CATEGORIES_DEF.map((d) => {

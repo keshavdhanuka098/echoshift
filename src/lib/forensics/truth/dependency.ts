@@ -1,21 +1,4 @@
-/**
- * Evidence dependency model and contamination propagation.
- *
- * A Conclusion is a statement the investigation might assert. It carries
- *   support    : groups of evidence that jointly establish it. Within a group every file is REQUIRED (AND);
- *                across groups any one is enough (OR). Two groups from separate systems are independent support.
- *   challenges : groups of evidence that conflict with it.
- *
- * evaluate() turns that structure plus the current trust marks into one of four Truth Matrix categories:
- *   CONTRADICTED  a support group AND a challenge group are both still intact (a live conflict)
- *   UNKNOWN       forced unknown (ordering / coverage questions) or no support group is still intact.
- *                 Counter-evidence alone cannot establish the opposite, so it is listed as a limitation instead
- *   CORROBORATED  at least one direct group is intact and two or more intact groups come from different systems
- *                 (or one cross-source "joint" group does), all trusted. Unverified files never corroborate.
- *   OBSERVED      otherwise
- *
- * Nothing here is random or fitted: the same evidence and marks always give the same result.
- */
+
 import type { Analysis } from '../consistency';
 import { CLAIM_LABEL } from '../sources';
 import type { EvidenceItem, LogEvent } from '../types';
@@ -23,16 +6,15 @@ import { CATEGORIES_DEF, categoriesOf } from './blindspots';
 import type { TemporalModel, TIssue } from './temporal';
 import { isCorroborating, isUsable, type Basis, type Category, type CategoryId, type TrustState } from './types';
 
-
 export type ConclusionKind = 'authentication' | 'attribution' | 'data-activity' | 'audit' | 'presence' | 'session' | 'record' | 'integrity' | 'sequence' | 'ordering' | 'blind-spot';
 export interface Group { id: string; label: string; evidenceIds: string[]; eventIds: string[]; mode: 'single' | 'joint'; strength: 'direct' | 'absence' }
 export interface Conclusion {
   id: string; kind: ConclusionKind; basis: Basis; statement: string; question?: string;
   support: Group[]; challenges: Group[];
   forceUnknown?: string; hiddenWhenSupported?: boolean; independentOfMarks?: boolean;
-  /** Conclusion that is a self-contained conflict (no supporting side): CONTRADICTED whenever a challenge group is intact. */
+
   challengeOnly?: boolean;
-  /** Shown only while the named conclusion has lost all of its support (the other side of a conflict). */
+
   mirrorOf?: string;
   limitations: string[]; blockedBy: CategoryId[];
   ts: number; importance: number; eventIds: string[]; evidenceIds: string[]; issueIds: string[]; clusterSubject?: string;
@@ -44,7 +26,6 @@ const utc = (ms: number) => `${new Date(ms).toISOString().slice(11, 19)} UTC`;
 const alive = (g: Group, t: Record<string, TrustState>) => g.evidenceIds.every((id) => isUsable(t[id]?.status ?? 'trusted'));
 const trusted = (g: Group, t: Record<string, TrustState>) => g.evidenceIds.every((id) => isCorroborating(t[id]?.status ?? 'trusted'));
 
-/** Two evidence files are independent when they come from different systems (source kind + host). */
 export const independenceKey = (evidence: EvidenceItem[]) => { const m = new Map(evidence.map((e) => [e.id, e.sourceName])); return (id: string) => m.get(id) ?? id; };
 
 export function evaluate(c: Conclusion, trust: Record<string, TrustState>, indep: (id: string) => string): Evaluation {
@@ -64,7 +45,6 @@ export function evaluate(c: Conclusion, trust: Record<string, TrustState>, indep
   return { ...base, category: corro ? 'CORROBORATED' : 'OBSERVED' };
 }
 
-/* ------------------------------ building conclusions ------------------------------ */
 interface R { e: LogEvent; ev: EvidenceItem }
 export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, temporal: TemporalModel): Conclusion[] {
   const out: Conclusion[] = [];
@@ -83,7 +63,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
   };
   const hasAudit = evidence.some((e) => e.sourceKind === 'audit');
 
-  // authentication attempts ------------------------------------------------------------------------------------------
   const auth = recs.filter((r) => r.e.claim === 'auth_granted' || r.e.claim === 'auth_denied').sort((a, b) => a.e.ts - b.e.ts);
   const chains = new Map<string, R[][]>();
   for (const r of auth) {
@@ -115,7 +94,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
     });
   }
 
-  // data activity, attribution, audit ----------------------------------------------------------------------------------
   const rels = analysis.clusters.flatMap((c) => c.relations.map((r) => ({ c, r })));
   const cons = analysis.clusters.flatMap((c) => c.contradictions.map((x) => ({ c, x })));
   const missing = analysis.clusters.flatMap((c) => c.missing.filter((m) => m.real).map((m) => ({ c, m })));
@@ -161,7 +139,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
     }
   }
 
-  // presence + session conflicts --------------------------------------------------------------------------------------
   for (const { c, x } of cons) {
     if (x.rule === 'physical-remote') {
       const a = byEvent.get(x.a.eventId), b = byEvent.get(x.b.eventId); if (!a || !b) continue;
@@ -178,7 +155,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
     }
   }
 
-  // everything else that was recorded --------------------------------------------------------------------------------
   for (const r of recs) {
     if (consumed.has(r.e.id) || r.e.claim === 'audit_entry') continue;
     const c = r.e.claim!;
@@ -187,7 +163,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
       support: [rg(r)], challenges: [], limitations: c === 'session_absent' ? ['This is what the sensor reported. It does not prove no session existed.'] : ['Only one source records this, so it is not independently corroborated.'] });
   }
 
-  // integrity + file-level temporal findings --------------------------------------------------------------------------
   for (const ev of evidence) if (ev.integrity === 'mismatch') add({
     id: `K-hash-${ev.id}`, kind: 'integrity', basis: 'observed', ts: ev.ingestedAt, importance: 9, independentOfMarks: true,
     statement: `${ev.name} does not match its reference SHA-256`, support: [grp('SHA-256 comparison', [], [])], challenges: [],
@@ -213,7 +188,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
     });
   }
 
-  // coverage: one conclusion per category ------------------------------------------------------------------------------
   for (const d of CATEGORIES_DEF) {
     const providers = evidence.filter((e) => categoriesOf(e).includes(d.id));
     add({
@@ -223,7 +197,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
     });
   }
 
-  // timing caveats attached to each conclusion ------------------------------------------------------------------------
   for (const c of out) {
     if (c.kind === 'ordering' || c.kind === 'sequence') continue;
     const ev = new Set(c.eventIds);
@@ -240,7 +213,6 @@ export function buildConclusions(evidence: EvidenceItem[], analysis: Analysis, t
   return [...rest, ...keep];
 }
 
-/* ------------------------------ propagation ------------------------------ */
 export type Effect = 'unaffected' | 'changed' | 'preserved';
 export interface ConclusionImpact { id: string; effect: Effect; from: Category; to: Category; lostGroups: Group[]; preservedBy: string[]; touchedBy: string[] }
 export interface PropagationSummary { changed: number; lostSupport: number; downgraded: number; challengeRemoved: number; preserved: number; unaffected: number }
@@ -252,7 +224,6 @@ const evalAll = (cs: Conclusion[], t: Record<string, TrustState>, indep: (id: st
   return out;
 };
 
-/** Re-evaluates every conclusion under `baseTrust` (automatic trust only) and `trust` (with analyst marks) and diffs them. */
 export function propagate(cs: Conclusion[], baseTrust: Record<string, TrustState>, trust: Record<string, TrustState>, indep: (id: string) => string): Propagation {
   const baseline = evalAll(cs, baseTrust, indep), current = evalAll(cs, trust, indep);
   const changedEv = new Set(Object.keys(trust).filter((id) => trust[id].status !== baseTrust[id]?.status));
@@ -274,7 +245,6 @@ export function propagate(cs: Conclusion[], baseTrust: Record<string, TrustState
   return { baseline, current, impacts, summary: s };
 }
 
-/** How many conclusions rely on each evidence file, and how many would change category if that file alone became compromised. */
 export function blastRadius(cs: Conclusion[], trust: Record<string, TrustState>, indep: (id: string) => string, evidenceIds: string[]) {
   const now = evalAll(cs, trust, indep);
   const out: Record<string, { depends: number; wouldChange: number; wouldLoseSupport: number }> = {};
@@ -293,8 +263,6 @@ export function blastRadius(cs: Conclusion[], trust: Record<string, TrustState>,
   return out;
 }
 
-/** Category this conclusion would take if one named evidence file were excluded (everything else unchanged). */
 export const categoryWithout = (c: Conclusion, trust: Record<string, TrustState>, indep: (id: string) => string, evidenceId: string): Category =>
   evaluate(c, { ...trust, [evidenceId]: { status: 'compromised', origin: 'analyst', reason: 'what-if' } }, indep).category;
-
 

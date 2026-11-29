@@ -1,6 +1,4 @@
-/**
- * One structured report model rendered three ways (on-screen sheet, Markdown, real PDF), so they never drift apart.
- */
+
 import { fmtDateTime, fmtDelta, fmtBytes, pct } from './format';
 import { HYP_ORDER, SCORE_DISCLOSURE, isUndecided, leading, type WhatIf } from './hypotheses';
 import { HASH_LIMITS } from './evidenceDna';
@@ -33,7 +31,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
   const lead = w && !w.nothingToExplain ? leading(w) : null;
   const S: Section[] = [];
 
-  // 1 executive summary
   const ex: Block[] = [{ t: 'p', text: r.summary }, { t: 'p', text: `Overall risk: ${r.overall.level} (${r.overall.basis}).` }];
   if (lead && w) ex.push({ t: 'p', text: isUndecided(w)
     ? `The evidence does not yet separate the competing explanations. "${lead.title}" currently ranks first by simulated score (${pct(lead.score)}), but the margin over the runner-up is small.`
@@ -41,7 +38,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
   if (working) ex.push({ t: 'note', tone: 'info', text: `Analyst working hypothesis: ${working.id}. ${working.note || 'No rationale recorded.'}` });
   S.push({ id: 'summary', title: 'Executive summary', blocks: ex });
 
-  // 2 incident overview
   const span = ev.flatMap((e) => e.events.map((x) => x.ts));
   S.push({ id: 'overview', title: 'Incident overview', blocks: [
     { t: 'kv', rows: [['Investigation', `${inv.id}: ${inv.title}`], ['Severity / status', `${inv.severity} / ${inv.status.replace('_', ' ')}`], ['Owner', inv.owner], ['Evidence span', span.length ? `${T(Math.min(...span))} to ${T(Math.max(...span))}` : 'no events'],
@@ -49,7 +45,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
     { t: 'p', text: inv.description || 'No description recorded.' },
   ] });
 
-  // 3 evidence inventory
   S.push({ id: 'inventory', title: 'Evidence inventory', blocks: [
     { t: 'table', head: ['ID', 'File', 'Source', 'SHA-256', 'Size', 'Events'], widths: [16, 22, 22, 24, 8, 8], mono: [0, 3],
       rows: ev.map((e) => [e.id, e.name, SOURCE_LABEL[e.sourceKind], e.sha256.slice(0, 18) + '…', fmtBytes(e.size), String(e.parsedLines)]) },
@@ -57,7 +52,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
     { t: 'note', tone: 'info', text: 'The manifest hash is SHA-256 over the sorted list of "file name, file hash" lines. It changes if any file is added, removed or altered, so it fixes the evidence set the report was built from.' },
   ] });
 
-  // 4 integrity verification
   const bad = ev.filter((e) => e.integrity === 'mismatch'), none = ev.filter((e) => e.integrity === 'recorded');
   S.push({ id: 'integrity', title: 'Integrity verification', blocks: [
     { t: 'table', head: ['File', 'Status', 'Reference hash', 'Last checked'], widths: [28, 28, 24, 20],
@@ -66,7 +60,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
     { t: 'note', tone: 'warn', text: HASH_LIMITS },
   ] });
 
-  // 5 inconsistencies
   const inc: Block[] = [];
   if (!cons.length && !missing.length) inc.push({ t: 'p', text: 'No contradictions or missing expected records were detected among the sources compared. This does not prove the records are authentic, only that they agree.' });
   if (cons.length) inc.push({ t: 'table', head: ['Severity', 'Finding', 'Source A', 'Source B', 'Gap'], widths: [11, 27, 24, 24, 10],
@@ -76,7 +69,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
   if (anomalies.length) { inc.push({ t: 'h3', text: 'Log anomalies' }); inc.push({ t: 'ul', items: anomalies }); }
   S.push({ id: 'inconsistencies', title: 'Detected inconsistencies', blocks: inc });
 
-  // 6 hypothesis comparison
   const hy: Block[] = [];
   if (!w || w.nothingToExplain) hy.push({ t: 'p', text: 'There is no discrepancy to explain, so no competing explanations were tested.' });
   else {
@@ -95,7 +87,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
   }
   S.push({ id: 'hypotheses', title: 'Hypothesis comparison', blocks: hy });
 
-  // 7 reconstruction
   const tl = buildTimeline(ev, a, cfs).filter((t) => t.flagged || t.type !== 'observed');
   const rc: Block[] = [{ t: 'p', text: 'Entries are labelled Observed (recorded in a source log), Inferred (derived by the engine, not directly logged), Missing (expected but absent) or Confirmed manipulation (recorded by an analyst with a rationale and at least two evidence files).' }];
   rc.push({ t: 'table', head: ['Time', 'Type', 'Lane', 'Event'], widths: [20, 18, 22, 40], rows: tl.slice(0, 40).map((t) => [T(t.ts, true).replace(' UTC', ''), TL_META[t.type].label, t.lane, t.title]) });
@@ -112,7 +103,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
   if (cfs.length) { rc.push({ t: 'h3', text: 'Analyst-confirmed findings' }); rc.push({ t: 'ul', items: cfs.map((x) => `${x.title}: ${x.note} (${x.by}; ${x.evidenceIds.length} evidence files)`) }); }
   S.push({ id: 'reconstruction', title: 'Incident reconstruction', blocks: rc });
 
-  // 8 confidence & uncertainty
   const cu: Block[] = [{ t: 'table', head: ['Indicator', 'Value', 'Level', 'Note'], widths: [28, 18, 12, 42], rows: r.risk.map((k) => [k.label, k.value, k.level, k.note]) }];
   const unknowns = w && !w.nothingToExplain ? [...new Map(w.hypotheses.flatMap((h) => h.missing).map((m) => [m.probe, m])).values()] : [];
   cu.push({ t: 'p', text: c ? `Evidence completeness for the leading cluster is ${pct(c.completeness)}. Automated source-reliability weights and scores are heuristic.` : 'There is not enough cross-source activity to estimate completeness.' });
@@ -120,7 +110,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
   cu.push({ t: 'note', tone: 'warn', text: 'Automated findings are indicators for investigation, not conclusions. Nothing in this report is a confirmed attack unless listed under Analyst-confirmed findings.' });
   S.push({ id: 'confidence', title: 'Confidence and uncertainty', blocks: cu });
 
-  // 9 next steps
   const steps = [...r.recommendations];
   if (w && !w.nothingToExplain) lead && lead.nextTests.forEach((t) => steps.push(`${t} (tests: ${lead.title.toLowerCase()}).`));
   const uniq = [...new Set(steps)];
@@ -136,7 +125,6 @@ export function buildReportDoc(inp: DocInput): ReportDoc {
   };
 }
 
-/* ---------------- renderers ---------------- */
 const esc = (s: string) => s.replace(/\|/g, '\\|');
 export function docMarkdown(d: ReportDoc): string {
   const L: string[] = [`# ECHOSHIFT forensic report: ${d.title}`, d.subtitle, ''];
@@ -157,7 +145,6 @@ export function docMarkdown(d: ReportDoc): string {
   return L.join('\n');
 }
 
-/** Real PDF (jsPDF, loaded on demand). Returns a Blob. */
 export async function docPdf(d: ReportDoc): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });

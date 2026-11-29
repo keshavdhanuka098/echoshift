@@ -1,10 +1,4 @@
-/**
- * Forensic Truth Engine: orchestrator.
- *
- * One call turns the case's evidence plus the analyst's trust marks into a single report that feeds every panel:
- * temporal reconstruction, contamination graph, blind spots and the Truth Matrix. It re-uses the existing consistency
- * engine (analyze) and What-If engine (reconstruct), re-running both on the evidence that remains usable.
- */
+
 import { analyze, type Analysis, type Cluster } from '../consistency';
 import { reconstruct, type HId } from '../hypotheses';
 import type { Assumptions, EvidenceItem } from '../types';
@@ -76,7 +70,6 @@ export function buildTruthReport(evidence: EvidenceItem[], marks: TrustMap = {},
   for (const k of CATEGORIES) matrix[k].sort((a, b) => rank(b) - rank(a) || a.conclusion.ts - b.conclusion.ts);
   const counts = Object.fromEntries(CATEGORIES.map((k) => [k, matrix[k].length])) as Record<Category, number>;
 
-  // Recalculate the existing engines on the evidence that remains usable, matched by subject -------------------------------
   const recalc: ClusterRecalc[] = [], hypotheses: HypothesisImpact[] = [];
   for (const c of analysis.clusters) {
     const after = analysisUsable.clusters.find((x) => x.subject === c.subject);

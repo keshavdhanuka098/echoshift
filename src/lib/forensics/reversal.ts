@@ -1,9 +1,4 @@
-/**
- * Incident timeline attack reversal.
- * Starts from one suspicious event and walks backwards through records that share an identifier with it (session,
- * user, device, IP address or data record). Every step is a record that appears in a log. What is INFERRED is the
- * link between steps and the "entry point" label, and both are marked as such. Nothing here is a confirmed attack path.
- */
+
 import type { Analysis } from './consistency';
 import { suspiciousEventIds } from './graph';
 import { CLAIM_SHORT, SOURCE_LABEL } from './sources';
@@ -42,7 +37,6 @@ const keysOf = (e: LogEvent): { k: string; label: string; strength: 'strong' | '
 };
 const FLAG_CLAIMS = new Set(['auth_denied', 'log_integrity_event']);
 
-/** Events worth starting a reversal from, most suspicious first. */
 export function findAnchors(evidence: EvidenceItem[], analysis: Analysis): Anchor[] {
   const sus = suspiciousEventIds(analysis, evidence);
   const out: Anchor[] = [];
@@ -71,7 +65,7 @@ export function buildReversal(evidence: EvidenceItem[], analysis: Analysis, conf
   const walk = (dir: 'before' | 'after', horizon: number, maxDepth: number) => {
     const inWin = (t: number) => (dir === 'before' ? t <= A && A - t <= horizon : t >= A && t - A <= horizon);
     const pool = all.filter((x) => x.e.id !== anchorId && inWin(x.e.ts) && (x.e.claim || x.e.actor || x.e.ip || x.e.session || x.e.device));
-    const keys = new Map<string, string>(); // key -> label, keys known so far
+    const keys = new Map<string, string>();
     const depthOf = new Map<string, number>([[anchorId, 0]]);
     keysOf(anchor.e).forEach((k) => keys.set(k.k, k.label));
     const found = new Map<string, { x: (typeof all)[number]; depth: number; link: Link }>();
@@ -100,7 +94,6 @@ export function buildReversal(evidence: EvidenceItem[], analysis: Analysis, conf
   const anchorStep = mk(anchor, 0, 'anchor');
   anchorStep.suspicious = true;
 
-  // engine inferences and missing records that touch the chain's evidence within its time range
   const chainEv = new Set([anchorStep, ...before].flatMap((s) => s.evidenceIds));
   const lo = Math.min(A, ...before.map((s) => s.ts));
   const extra: RStep[] = buildTimeline(usable, analysis, confirmations).filter((t) => t.type !== 'observed' && t.ts >= lo - 1 && t.ts <= A + 1 &&
@@ -114,7 +107,6 @@ export function buildReversal(evidence: EvidenceItem[], analysis: Analysis, conf
 
   const firstSuspicious = observedBefore.find((s) => s.suspicious && s.sourceKind !== 'network') ?? observedBefore.find((s) => s.suspicious);
 
-  // entry point candidate: earliest record carrying the anchor's identity, preferring external addresses / unregistered devices
   let entryPoint: Reversal['entryPoint'];
   const idEv = (s: RStep) => all.find((x) => x.e.id === s.id)!.e;
   const direct = observedBefore.filter((s) => idEv(s).claim !== 'session_absent' && s.link?.certainty !== 'inferred');

@@ -30,7 +30,6 @@ export default function IncidentTimeline({ route }: { route: WRoute }) {
   const idx = sel ? items.findIndex((i) => i.id === sel.id) : -1;
   const step = (d: number) => { if (!items.length) return; const n = idx < 0 ? (d > 0 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, idx + d)); setSelId(items[n].id); };
 
-  // timeline geometry
   const lanes = [...new Set(items.map((i) => i.lane))].sort((a, b) => {
     const rank = (l: string) => (l === 'Engine inference' ? 1 : l === 'Expected evidence' ? 2 : l === 'Analyst confirmation' ? 3 : 0);
     return rank(a) - rank(b) || a.localeCompare(b);

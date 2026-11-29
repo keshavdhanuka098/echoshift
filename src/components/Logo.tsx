@@ -3,9 +3,8 @@ import { useId } from 'react';
 
 const RINGS = [8, 15, 22];
 const CY = 42;
-const SHIFT = { x: 3, y: -3 }; // the "shift": right half of the fingerprint is displaced, breaking the signal
+const SHIFT = { x: 3, y: -3 };
 
-/** Fingerprint ridges + network nodes + a broken (shifted, dashed) signal path. */
 export function LogoMark({ size = 40, draw = false, className = '' }: { size?: number; draw?: boolean; className?: string }) {
   const id = useId();
   const stroke = (delay: number): Record<string, unknown> =>
@@ -29,11 +28,11 @@ export function LogoMark({ size = 40, draw = false, className = '' }: { size?: n
         ))}
         <motion.path d="M32 44V53" stroke="#E6A23C" strokeDasharray="2.5 3.5" {...stroke(0.8)} />
       </g>
-      {/* broken signal between the two halves at each ring apex */}
+
       <g stroke={`url(#${id}-g)`} strokeWidth="1" strokeDasharray="1.5 2">
         {RINGS.map((r) => <line key={r} x1="32" y1={CY - r} x2={32 + SHIFT.x} y2={CY - r + SHIFT.y} />)}
       </g>
-      {/* network nodes */}
+
       <g>
         {RINGS.map((r) => (
           <g key={r}>
@@ -62,7 +61,7 @@ export function Logo({ variant = 'full', className = '' }: { variant?: Variant; 
     return (
       <div className={`flex flex-col items-center gap-5 ${className}`}>
         <div className="relative">
-          
+
           <LogoMark size={112} draw />
         </div>
         <Wordmark className="text-2xl" />
@@ -77,11 +76,11 @@ export function Logo({ variant = 'full', className = '' }: { variant?: Variant; 
 }
 
 const clampR = { clamp: true } as const;
-/** The logo drawn stroke by stroke, driven by a 0..1 progress value (used by the loader). */
+
 export function LogoAssembly({ progress, size = 140 }: { progress: MotionValue<number>; size?: number }) {
   const id = useId();
-  const arcL = RINGS.map((_, i) => useTransform(progress, [0.04 + i * 0.09, 0.2 + i * 0.09], [0, 1], clampR)); // eslint-disable-line react-hooks/rules-of-hooks
-  const arcR = RINGS.map((_, i) => useTransform(progress, [0.3 + i * 0.09, 0.46 + i * 0.09], [0, 1], clampR)); // eslint-disable-line react-hooks/rules-of-hooks
+  const arcL = RINGS.map((_, i) => useTransform(progress, [0.04 + i * 0.09, 0.2 + i * 0.09], [0, 1], clampR));
+  const arcR = RINGS.map((_, i) => useTransform(progress, [0.3 + i * 0.09, 0.46 + i * 0.09], [0, 1], clampR));
   const stem = useTransform(progress, [0.58, 0.66], [0, 1], clampR);
   const links = useTransform(progress, [0.68, 0.76], [0, 1], clampR);
   const nodes = useTransform(progress, [0.74, 0.84], [0, 1], clampR);
