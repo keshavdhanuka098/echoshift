@@ -10,11 +10,11 @@ export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Bool
 
 export function Panel({ title, eyebrow, actions, children, className = '', pad = true }: { title?: ReactNode; eyebrow?: string; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={cx('glass rounded', pad && 'p-5', className)}>
+    <section className={cx('glass brackets rounded', pad && 'p-5', className)}>
       {(title || actions) && (
         <header className={cx('mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.07] pb-3', !pad && 'mx-5 mt-5')}>
           <div className="min-w-0">
-            {eyebrow && <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-echo">{eyebrow}</p>}
+            {eyebrow && <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-echo"><span aria-hidden className="h-1.5 w-1.5 bg-cyan-echo" />{eyebrow}</p>}
             {title && <h2 className="mt-0.5 text-[15px] font-semibold text-white">{title}</h2>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -47,7 +47,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-slate-100 md:text-2xl">{title}</h1>
+          <h1 className="flex items-center gap-3 text-xl font-semibold tracking-tight text-slate-50 md:text-2xl"><span aria-hidden className="h-6 w-1 rounded-sm bg-cyan-echo shadow-[0_0_12px_rgba(230,162,60,.6)]" />{title}</h1>
           {sub && <p className="mt-1 max-w-3xl text-sm text-slate-400">{sub}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -60,19 +60,19 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: React
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'subtle'; size?: 'sm' | 'md'; busy?: boolean };
 export function Btn({ variant = 'ghost', size = 'md', busy, className, children, disabled, type = 'button', ...p }: BtnProps) {
   const v = {
-    primary: 'bg-cyan-echo text-ink hover:bg-amber-300',
+    primary: 'bg-gradient-to-b from-amber-300 to-cyan-echo text-ink shadow-[0_8px_20px_-8px_rgba(230,162,60,.65)] hover:from-amber-200 hover:to-amber-300',
     ghost: 'border border-steel/50 text-slate-200 hover:border-cyan-echo/60 hover:bg-white/5',
     subtle: 'text-slate-300 hover:bg-white/5 hover:text-white',
     danger: 'border border-rose-500/40 text-rose-300 hover:bg-rose-500/10',
   }[variant];
   return (
     <button type={type} disabled={disabled || busy} {...p}
-      className={cx('inline-flex items-center justify-center gap-2 rounded font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70 disabled:cursor-not-allowed disabled:opacity-45', size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm', v, className)}>
+      className={cx('inline-flex items-center justify-center gap-2 rounded-md font-medium transition active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70 disabled:cursor-not-allowed disabled:opacity-45', size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm', v, className)}>
       {busy && <Loader2 size={14} className="animate-spin" aria-hidden />}{children}
     </button>
   );
 }
-const field = 'w-full rounded-lg border border-white/10 bg-ink/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-echo/60 focus:outline-none focus:ring-1 focus:ring-cyan-echo/40';
+const field = 'w-full rounded-lg border border-white/10 bg-ink/60 px-3 py-2 text-sm text-slate-100 shadow-inner transition placeholder:text-slate-500 hover:border-white/20 focus:border-cyan-echo/60 focus:outline-none focus:ring-2 focus:ring-cyan-echo/25';
 export function Input({ label, className, ...p }: InputHTMLAttributes<HTMLInputElement> & { label?: string }) {
   const id = useId();
   return <div>{label && <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-400">{label}</label>}<input id={id} {...p} className={cx(field, className)} /></div>;

@@ -31,7 +31,7 @@ export default function Workspace() {
   const View = VIEW[route.view];
 
   return (
-    <div className="flex h-[100dvh] bg-ink text-slate-300">
+    <div className="flex h-[100dvh] text-slate-300">
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }} className="sr-only z-[80] rounded bg-cyan-echo px-3 py-2 text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
       <Sidebar view={route.view} mobileOpen={menu} closeMobile={() => setMenu(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
@@ -39,7 +39,7 @@ export default function Workspace() {
         {s.persistError && (
           <div role="alert" className="no-print flex items-center gap-2 border-b border-amber-400/30 bg-amber-400/10 px-4 py-2 text-xs text-amber-200"><AlertTriangle size={14} />{s.persistError}</div>
         )}
-        <main id="main" tabIndex={-1} className="print-main flex-1 overflow-y-auto focus:outline-none">
+        <main id="main" tabIndex={-1} className="print-main blueprint flex-1 overflow-y-auto focus:outline-none">
           <div className={`mx-auto max-w-[1500px] p-4 md:p-6 ${s.settings.compact ? 'compact' : ''}`}>
             <ErrorBoundary resetKey={route.view + (route.p1 ?? '')}>
               {s.loadError ? <ErrorState title="Could not load the workspace" detail={s.loadError} onRetry={() => void retryInit()} />

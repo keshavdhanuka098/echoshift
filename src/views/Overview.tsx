@@ -1,5 +1,6 @@
 import { Activity, AlertTriangle, Briefcase, GitCompareArrows, Pause, Play, Plus, ShieldCheck, Siren } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
+import { VerdictBanner } from '../components/dash/ShiftGauge';
 import { AreaChart, Donut, Heatmap, PALETTE, Ring } from '../components/dash/charts';
 import { Badge, Btn, DemoTag, EmptyState, Meter, PageHeader, Panel, SevBadge, cx } from '../components/dash/kit';
 import { fmtAgo, fmtTime, pct } from '../lib/forensics/format';
@@ -14,7 +15,8 @@ import { TLGlyph, useCase } from './common';
 
 function Metric({ label, value, sub, icon, tone, to, tip }: { label: string; value: ReactNode; sub: ReactNode; icon: ReactNode; tone: string; to: View; tip?: string }) {
   return (
-    <button type="button" onClick={() => go(to)} title={tip} className="glass group rounded p-4 text-left transition-colors hover:border-cyan-echo/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70">
+    <button type="button" onClick={() => go(to)} title={tip} className="glass brackets lift group relative overflow-hidden rounded-lg p-4 text-left hover:border-cyan-echo/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70">
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-[2px] bg-current opacity-70 ${tone}`} />
       <div className="flex items-start justify-between"><p className="font-mono text-[10px] uppercase tracking-widest text-slate-500">{label}</p><span className={tone}>{icon}</span></div>
       <p className="mt-3 font-mono text-2xl font-semibold text-slate-100">{value}</p><p className="mt-1 text-xs text-slate-500">{sub}</p>
     </button>
@@ -44,6 +46,9 @@ export default function Overview({ route }: { route: WRoute }) {
     <>
       <PageHeader title="Overview" sub={<span className="flex flex-wrap items-center gap-2">Portfolio-wide view across all investigations.{s.investigations.some((i) => i.isDemo) && <DemoTag />}</span>}
         actions={<Btn variant="primary" onClick={() => setOpen(true)}><Plus size={16} />New investigation</Btn>} />
+
+      <VerdictBanner score={c?.score ?? null} level={c?.verdict.level ?? null} contradictions={c?.contradictions.length ?? 0} sources={c?.sourceIds.length ?? 0}
+        caseId={inv?.id} caseTitle={inv?.title} integrity={integPct} recent={p.recent.slice(0, 6)} />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <Metric label="Total investigations" value={p.total} sub={`${p.active} active`} icon={<Briefcase size={18} />} tone="text-cyan-echo" to="investigations" />

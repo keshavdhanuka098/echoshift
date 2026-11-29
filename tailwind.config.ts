@@ -22,7 +22,7 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
 
-      borderRadius: { sm: '2px', DEFAULT: '3px', md: '3px', lg: '4px', xl: '4px', '2xl': '6px', '3xl': '6px' },
+      borderRadius: { sm: '3px', DEFAULT: '6px', md: '6px', lg: '8px', xl: '10px', '2xl': '14px', '3xl': '18px' },
       boxShadow: { glow: '0 0 0 1px rgba(230,162,60,.35)' },
     },
   },

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { fmtAgo } from '../../lib/forensics/format';
 import { notifications } from '../../lib/forensics/portfolio';
 import { STATUS_LABEL } from '../../lib/forensics/sources';
-import { go, type View } from '../../hooks/useWorkspaceRoute';
+import { go, useWorkspaceRoute, type View } from '../../hooks/useWorkspaceRoute';
 import { navigate } from '../../hooks/useRoute';
 import { exportWorkspace, markRead, setActive, useWS } from '../../store/workspace';
 import { download } from '../../lib/forensics/format';
@@ -55,11 +55,11 @@ function SidebarBody({ view, collapsed, onNav }: { view: View; collapsed: boolea
         const group = GROUP_START[n.view];
         return (
           <div key={n.view} className="contents">
-          {group && (collapsed ? <div aria-hidden className="mx-3 mb-1 mt-3 border-t border-white/[0.09]" /> : <p className="ev-label mb-1 mt-4 px-3 first:mt-1">{group}</p>)}
+          {group && (collapsed ? <div aria-hidden className="mx-3 mb-1 mt-3 border-t border-white/[0.09]" /> : <p className="ev-label mb-1 mt-4 flex items-center gap-2 px-3 first:mt-1"><span className="text-cyan-echo">{String(Object.keys(GROUP_START).indexOf(n.view) + 1).padStart(2, '0')}</span>{group}<span aria-hidden className="h-px flex-1 bg-white/[0.07]" /></p>)}
           <button type="button" onClick={() => { go(n.view); onNav?.(); }} aria-current={active ? 'page' : undefined} title={collapsed ? n.label : undefined}
             className={cx('group relative flex w-full items-center gap-3 rounded px-3 py-2 text-[13px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70',
-              active ? 'bg-cyan-echo/[0.08] text-white' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100', collapsed && 'justify-center px-0')}>
-            {active && <span aria-hidden className="absolute inset-y-1 left-0 w-[2px] bg-cyan-echo" />}
+              active ? 'bg-cyan-echo/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(230,162,60,.22)]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100', collapsed && 'justify-center px-0')}>
+            {active && <span aria-hidden className="absolute inset-y-1 left-0 w-[3px] bg-cyan-echo shadow-[0_0_10px_rgba(230,162,60,.7)]" />}
             <span className={active ? 'text-cyan-echo' : ''}>{n.icon}</span>
             {!collapsed && <span className="truncate">{n.label}</span>}
           </button>
@@ -76,7 +76,7 @@ export function Sidebar({ view, mobileOpen, closeMobile }: { view: View; mobileO
   return (
     <>
       <motion.aside initial={false} animate={{ width: collapsed ? 72 : 264 }} transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="no-print hidden shrink-0 flex-col border-r border-white/10 bg-[#0B1118] lg:flex" aria-label="Sidebar">
+        className="no-print hidden shrink-0 flex-col border-r border-white/[0.08] bg-gradient-to-b from-[#0E1620]/90 to-[#0A1016]/90 backdrop-blur-md lg:flex" aria-label="Sidebar">
         <div className={cx('flex h-16 items-center border-b border-white/10', collapsed ? 'justify-center' : 'gap-3 px-5')}>
           <button type="button" onClick={() => navigate('home')} aria-label="ECHOSHIFT home" className="flex items-center gap-3">
             <LogoMark size={30} />{!collapsed && <Wordmark className="text-[13px]" />}
@@ -275,10 +275,21 @@ function Profile() {
   );
 }
 
+function Crumb() {
+  const route = useWorkspaceRoute();
+  const label = NAV.find((n) => n.view === route.view)?.label;
+  return (
+    <nav aria-label="Breadcrumb" className="mr-1 hidden min-w-0 items-center gap-2 text-sm xl:flex">
+      <span className="text-slate-500">Workspace</span><span aria-hidden className="text-slate-700">/</span><span aria-current="page" className="truncate font-medium text-slate-100">{label}</span>
+    </nav>
+  );
+}
+
 export function Topbar({ openMenu }: { openMenu: () => void }) {
   return (
-    <header className="no-print flex h-16 shrink-0 items-center gap-3 border-b border-white/[0.09] bg-[#0B1118] px-4 md:px-6">
+    <header className="no-print flex h-16 shrink-0 items-center gap-3 border-b border-white/[0.08] bg-[#0B1118]/70 px-4 backdrop-blur-md md:px-6">
       <button type="button" onClick={openMenu} aria-label="Open menu" className="rounded-lg p-2 text-slate-300 hover:bg-white/5 lg:hidden"><Menu size={20} /></button>
+      <Crumb />
       <GlobalSearch />
       <CommandPalette nav={NAV} />
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
