@@ -1,5 +1,6 @@
 import { Download, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { ApiKeys } from '../components/dash/ApiKeys';
 import { Btn, Input, Modal, PageHeader, Panel, Select } from '../components/dash/kit';
 import { download } from '../lib/forensics/format';
 import type { WRoute } from '../hooks/useWorkspaceRoute';
@@ -30,6 +31,7 @@ export default function Settings({ route }: { route: WRoute }) {
           <div className={row}><div><p className="text-sm text-white">Simulated live activity feed</p><p className="text-xs text-slate-500">Demo stream on the Overview page</p></div><Toggle on={st.liveFeed} onChange={(v) => updateSettings({ liveFeed: v })} label="Live feed" /></div>
           <div className={row}><div><p className="text-sm text-white">Compact tables</p><p className="text-xs text-slate-500">Tighter row spacing</p></div><Toggle on={st.compact} onChange={(v) => updateSettings({ compact: v })} label="Compact tables" /></div>
         </Panel>
+        <Panel title="Integrations and API keys" eyebrow="Connections" className="lg:col-span-2"><ApiKeys /></Panel>
         <Panel title="Workspace data" eyebrow="Backup & reset" className="lg:col-span-2">
           <p className="mb-4 text-sm text-slate-400">{investigations.length} investigations · {evidence.length} evidence files ({evidence.filter((e) => !e.isDemo).length} uploaded by you). Demo cases are regenerated on every load and are labelled as demo data.</p>
           <div className="flex flex-wrap gap-3">
