@@ -1,6 +1,6 @@
 import { motion, motionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowRight, ChevronsDown } from 'lucide-react';
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { LogoMark } from '../components/Logo';
 import { Frame, SceneBlind, SceneContamination, SceneDisagree, SceneMatrix, SceneTimeline } from '../components/story/Scenes';
 
@@ -62,6 +62,15 @@ function Chapter({ i, p, reduce, done }: { i: number; p: T; reduce: boolean; don
 export default function Story({ onDone }: { onDone: (to: 'investigate' | 'home') => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = !!useReducedMotion();
+  // Browsers restore the previous scroll position on reload, which would land on the last chapter. Always start at the top.
+  useLayoutEffect(() => {
+    const prev = history.scrollRestoration;
+    try { history.scrollRestoration = 'manual'; } catch { /* unsupported */ }
+    const top = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    top();
+    const raf = requestAnimationFrame(top), t = window.setTimeout(top, 120);
+    return () => { cancelAnimationFrame(raf); clearTimeout(t); try { history.scrollRestoration = prev; } catch { /* unsupported */ } };
+  }, []);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const bar = useTransform(scrollYProgress, (v) => `${v * 100}%`);
   const done = { start: () => { markStorySeen(); onDone('investigate'); }, overview: () => { markStorySeen(); onDone('home'); } };
