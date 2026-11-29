@@ -6,7 +6,11 @@ html { scroll-behavior: smooth; background: #080C12; color-scheme: dark; }
 body { @apply bg-ink font-sans text-slate-300 antialiased; margin: 0; overflow-x: hidden; font-feature-settings: 'cv11', 'ss01'; }
 .font-mono, code, kbd, time { font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: 'calt' 0; }
 ::selection { background: rgba(230, 162, 60, 0.28); color: #fff; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html[data-reduce-motion='1'] { scroll-behavior: auto; }
+/* Lenis drives smooth scrolling itself; native smooth scrolling would fight it. */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
 
 @layer components {
   /* Wordmark accent: solid forensic amber (no gradient). */
@@ -50,10 +54,8 @@ input[type='search']::-webkit-search-cancel-button { filter: invert(1); opacity:
 /* ---- Part 3: motion, transitions ---- */
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .page-in { animation: page-in .22s ease-out both; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-  .animate-pulse { animation: none !important; }
-}
+html[data-reduce-motion='1'] *, html[data-reduce-motion='1'] *::before, html[data-reduce-motion='1'] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+html[data-reduce-motion='1'] .animate-pulse { animation: none !important; }
 :focus-visible { outline: 2px solid rgba(230, 162, 60, .9); outline-offset: 2px; }
 svg [tabindex]:focus-visible { outline: 2px solid #E6A23C; outline-offset: 3px; border-radius: 2px; }
 
@@ -63,7 +65,7 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-stopped { overflow: hidden; }
 body { -webkit-overflow-scrolling: touch; overscroll-behavior-y: none; }
 .dash-scroll { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-@media (prefers-reduced-motion: reduce) { .dash-scroll { scroll-behavior: auto; } }
+html[data-reduce-motion='1'] .dash-scroll { scroll-behavior: auto; }
 
 /* ---- Forensic refinements ---- */
 .dash-scroll { scrollbar-color: rgba(124,148,175,.35) transparent; }
@@ -80,7 +82,7 @@ th { letter-spacing: .12em; }
 /* Loading skeleton: a single slow sweep, used only while content is genuinely loading */
 @keyframes sweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .ev-skeleton { background-image: linear-gradient(90deg, rgba(255,255,255,.04) 0%, rgba(124,148,175,.12) 50%, rgba(255,255,255,.04) 100%) !important; background-size: 200% 100% !important; animation: sweep 1.8s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .ev-skeleton { animation: none; } }
+html[data-reduce-motion='1'] .ev-skeleton { animation: none; }
 
 /* Corner brackets for evidence preview frames */
 .brackets { position: relative; }

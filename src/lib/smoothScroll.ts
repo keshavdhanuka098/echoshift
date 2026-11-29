@@ -1,7 +1,8 @@
 import Lenis from 'lenis';
+import { reducedMotion } from './motionPref';
 
 let lenis: Lenis | null = null;
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => reducedMotion();
 
 /** Inertial wheel scrolling on desktop. Touch devices keep native momentum scrolling, which is already smooth. */
 export function startSmoothScroll(): () => void {
@@ -13,7 +14,7 @@ export function startSmoothScroll(): () => void {
 }
 export function smoothScrollTo(target: string | number | HTMLElement, offset = -72) {
   if (lenis) lenis.scrollTo(target, { offset: typeof target === 'number' ? 0 : offset, duration: 1.3 });
-  else if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'smooth' });
+  else if (typeof target === 'number') window.scrollTo({ top: target, behavior: reduced() ? 'auto' : 'smooth' });
   else (typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 export const jumpTop = () => { if (lenis) lenis.scrollTo(0, { immediate: true, force: true }); else window.scrollTo(0, 0); };

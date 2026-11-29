@@ -1,7 +1,9 @@
-import { motion, motionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, motionValue, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { ArrowRight, ChevronsDown } from 'lucide-react';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { LogoMark } from '../components/Logo';
+import { setReducedMotion, useReduceMotion } from '../lib/motionPref';
+import { smoothScrollTo, startSmoothScroll } from '../lib/smoothScroll';
 import { Frame, SceneBlind, SceneContamination, SceneDisagree, SceneMatrix, SceneTimeline } from '../components/story/Scenes';
 
 const SEEN = 'echoshift.story.seen';
@@ -54,14 +56,16 @@ function Chapter({ i, p, reduce, done }: { i: number; p: T; reduce: boolean; don
   const opacity = useTransform(p, [a - 0.025, a + 0.025, b - 0.025, b + 0.025], [i === 0 ? 1 : 0, 1, 1, i === N - 1 ? 1 : 0], { clamp: true });
   const y = useTransform(p, [a - 0.025, a + 0.025, b - 0.025, b + 0.025], [i === 0 ? 0 : 40, 0, 0, i === N - 1 ? 0 : -40], { clamp: true });
   const visibility = useTransform(opacity, (v) => (v > 0.02 ? 'visible' : 'hidden'));
-  const body = CHAPTERS[i].render(reduce ? motionValue(1) : local, done);
+  const body = CHAPTERS[i].render(reduce ? motionValue(i === 0 ? 0 : 1) : local, done);
   if (reduce) return <section aria-label={CHAPTERS[i].label} className="min-h-screen">{body}</section>;
   return <motion.section aria-label={CHAPTERS[i].label} style={{ opacity, y, visibility }} className="absolute inset-0">{body}</motion.section>;
 }
 
 export default function Story({ onDone }: { onDone: (to: 'investigate' | 'home') => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = !!useReducedMotion();
+  const reduce = useReduceMotion();
+  // Inertial (Lenis) scrolling drives the native scroll position, so useScroll keeps working and every scene eases with it.
+  useEffect(() => (reduce ? undefined : startSmoothScroll()), [reduce]);
   // Browsers restore the previous scroll position on reload, which would land on the last chapter. Always start at the top.
   useLayoutEffect(() => {
     const prev = history.scrollRestoration;
@@ -74,14 +78,17 @@ export default function Story({ onDone }: { onDone: (to: 'investigate' | 'home')
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const bar = useTransform(scrollYProgress, (v) => `${v * 100}%`);
   const done = { start: () => { markStorySeen(); onDone('investigate'); }, overview: () => { markStorySeen(); onDone('home'); } };
-  const goto = (i: number) => { const el = ref.current; if (!el) return; const span = el.offsetHeight - window.innerHeight; window.scrollTo({ top: el.offsetTop + (i / N) * span + (i === N - 1 ? span / N * 0.6 : span / N * 0.25), behavior: reduce ? 'auto' : 'smooth' }); };
+  const goto = (i: number) => { const el = ref.current; if (!el) return; const span = el.offsetHeight - window.innerHeight; const top = el.offsetTop + (i / N) * span + (i === N - 1 ? span / N * 0.6 : span / N * 0.25); if (reduce) window.scrollTo({ top, behavior: 'auto' }); else smoothScrollTo(top); };
 
   return (
     <div className="bg-[#06090E] text-slate-100">
       <div aria-hidden className="grid-bg pointer-events-none fixed inset-0 opacity-50" />
       <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4">
         <span className="flex items-center gap-2"><LogoMark size={22} /><span className="font-mono text-[11px] font-semibold tracking-[0.25em] text-slate-300">ECHO<span className="text-cyan-echo">SHIFT</span></span></span>
-        <button type="button" onClick={() => goto(N - 1)} className="rounded border border-white/15 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-300 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70">Skip to end</button>
+        <span className="flex items-center gap-2">
+          <button type="button" aria-pressed={reduce} onClick={() => setReducedMotion(!reduce)} className="rounded border border-white/15 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-400 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70">Motion: {reduce ? 'off' : 'on'}</button>
+          <button type="button" onClick={() => goto(N - 1)} className="rounded border border-white/15 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-300 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70">Skip to end</button>
+        </span>
       </header>
       {!reduce && <motion.div aria-hidden style={{ width: bar }} className="fixed left-0 top-0 z-30 h-[2px] bg-cyan-echo" />}
       {!reduce && (
