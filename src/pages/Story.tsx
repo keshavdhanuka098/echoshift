@@ -3,7 +3,7 @@ import { ArrowRight, ChevronsDown } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { LogoMark } from '../components/Logo';
 import { CREATORS } from '../lib/creators';
-import { setReducedMotion, useReduceMotion } from '../lib/motionPref';
+import { useReduceMotion } from '../lib/motionPref';
 import { smoothScrollTo, startSmoothScroll } from '../lib/smoothScroll';
 import { Frame, SceneBlind, SceneContamination, SceneDisagree, SceneMatrix, SceneTimeline } from '../components/story/Scenes';
 
@@ -119,7 +119,6 @@ export default function Story({ onDone }: { onDone: (to: 'investigate' | 'home')
       <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4">
         <span className="flex items-center gap-2"><LogoMark size={22} /><span className="font-mono text-[11px] font-semibold tracking-[0.25em] text-slate-300">ECHO<span className="text-cyan-echo">SHIFT</span></span></span>
         <span className="flex items-center gap-2">
-          <button type="button" aria-pressed={reduce} onClick={() => setReducedMotion(!reduce)} className="rounded border border-white/15 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-400 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70">Motion: {reduce ? 'off' : 'on'}</button>
           <button type="button" onClick={() => goto(N - 1)} className="rounded border border-white/15 px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest text-slate-300 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-echo/70">Skip to end</button>
         </span>
       </header>

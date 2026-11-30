@@ -1,6 +1,6 @@
-import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
 import { Suspense, lazy, useState } from 'react';
-import { Loader } from './components/Loader';
+import { Loader } from './components/loader/Loader';
 import { useReduceMotion } from './lib/motionPref';
 import { useBootstrap } from './hooks/useBootstrap';
 import { navigate, useRoute } from './hooks/useRoute';
@@ -10,21 +10,22 @@ const Landing = lazy(() => import('./pages/Landing'));
 const Workspace = lazy(() => import('./pages/Workspace'));
 
 export default function App() {
-  const { progress, stage, done, warnings } = useBootstrap();
+  const boot = useBootstrap();
   const route = useRoute();
   const reduceMotion = useReduceMotion();
   const [seen, setSeen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const showStory = route === 'story' || !seen;
-  if (warnings.length) console.warn('[ECHOSHIFT] startup warnings:', warnings);
   return (
     <MotionConfig reducedMotion={reduceMotion ? 'always' : 'never'}>
-      <AnimatePresence>{!done && <Loader key="loader" progress={progress} stage={stage} />}</AnimatePresence>
-      {done && (
+      {revealed && (
         <Suspense fallback={<div className="min-h-screen bg-ink" />}>
           {showStory ? <Story onDone={(to) => { setSeen(true); if (to !== route) navigate(to); }} /> : route === 'home' ? <Landing /> : <Workspace />}
         </Suspense>
       )}
+      {loading && <Loader boot={boot} onReveal={() => setRevealed(true)} onDone={() => setLoading(false)} />}
     </MotionConfig>
   );
 }
